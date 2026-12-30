@@ -1,26 +1,61 @@
-# AutoTech ResQ Growth OS
+# AutoTech ResQ — Growth OS
 
-React, TypeScript, Vite and Tailwind frontend for the acquisition workspace. No provider calls or credentials are used. Contacts, agent settings, and drafts are stored in memory and reset when the tab reloads. Treat it as an unprotected workspace: do not load sensitive business records into a public deployment.
+Unified acquisition, CRM, AI agent, campaign, unified inbox, and workflow automation platform built with React, TypeScript, Vite, Tailwind CSS v4, Express, Firebase (Auth + Firestore), and Gemini Interactions API.
 
-## Develop and verify
+## Architecture & Open-Source Components Integrated
 
-```sh
-pnpm install
-pnpm dev
-pnpm exec tsc --noEmit
-node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/workspace.test.mjs
-pnpm build
+Rather than deploying separate dashboards, AutoTech ResQ Growth OS unifies patterns and libraries inside one frontend, one auth system, and one Firestore database:
+
+- **CRM Tables**: Strongly-typed sortable React CRM table (inspired by Twenty CRM patterns)
+- **Visual Workflows**: `@xyflow/react` (React Flow, inspired by n8n node workflows)
+- **Analytics Charts**: `recharts` (real metrics computed strictly from Firestore)
+- **AI Agents & Grounding**: `@google/genai` (server-side Interactions API with function calling, Google Search & Maps grounding)
+- **Database & Auth**: `firebase` JS SDK + `firebase-admin` (ID token verification only)
+- **Backend API**: `express` + `zod` + `cors` (`server.ts`)
+- **Import / Export**: `read-excel-file` + `write-excel-file` + CSV/JSON
+
+Note on external repositories: Standalone platforms (`Twenty CRM`, `Chatwoot`, `n8n`, `Langflow`, `Flowise`, `Mastra`, `OpenRefine`, `Crawlee`, `Firecrawl`, `EspoCRM`) require their own databases/servers and are **not** embedded as separate apps. Unofficial WhatsApp automation (`WPPConnect`) is intentionally excluded in favor of Meta's official **WhatsApp Business Cloud API**.
+
+## Local Setup
+
+```bash
+npm install
+cp .env.example .env
+# Populate server-side environment variables in .env
+npm run dev
 ```
 
-Deploy `dist` to a static host and rewrite non-file routes to `index.html` for direct links. For Vercel use the Vite preset. No environment configuration is needed.
+The app runs on `http://0.0.0.0:3000`.
 
-## What works in this frontend
+## Firebase Setup
 
-- Routed workspace with search, collapsible navigation, theme switcher, and setup checklist.
-- Contact editing, bulk tagging and assignment, pipeline filtering, duplicate detection, and spreadsheet mapping, preview, and import.
-- CSV, XLSX, and JSON export for session contacts; import uses the first XLSX worksheet.
-- Campaign draft editor and audience preview, workflow templates and graph validation, agent configuration drafts, and knowledge document metadata staging.
+Configured for Firebase project `gen-lang-client-0054450689` (`firebase-applet-config.json`):
+- **Google Sign-In** works out of the box.
+- To enable **Email/Password signup & login**, enable **Email/Password** in Firebase Console → Authentication → Sign-in method.
+- Deploy updated rules with `firebase deploy --only firestore:rules` (rules are audited with `@firebase/eslint-plugin-security-rules`).
 
-## Integration handoff
+## Vercel Deployment
 
-Keep `workspace.ts` validation and model types separate from views. Replace the session store behind the routed layout with typed query and mutation adapters once an authenticated API exists. Provider connections, AI function calls, signed uploads, consent and suppression evaluation, privileged confirmations, and worker execution are server responsibilities. Verify and document the actual registration and verification schema of `car-rescue-service-b5576` before connecting; this repository does not access that project. Do not infer eligibility from a local pipeline label. Do not present local queues, reports, or session logs as provider telemetry or audited production activity.
+`vercel.json` is preconfigured for the Vite frontend:
+1. Deploy the Express backend (`server.ts`) to Render, Cloud Run, or Railway with `npm run start` and set your environment variables from `.env.example`.
+2. Replace `https://YOUR_BACKEND_API_HOST` in `vercel.json` with your deployed backend URL.
+3. Import this repository into Vercel and deploy (`npm run build`, output directory `dist`).
+4. Add your Vercel domain to Firebase Console → Authentication → Authorized domains.
+
+## Required External Credentials (Server-Side Only)
+
+See `.env.example`:
+- `GEMINI_API_KEY`: Enables AI Command Centre, specialized AI agents, and Search/Maps grounding.
+- `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`: Official Meta WhatsApp Cloud API messaging & webhook verification.
+- `GOOGLE_PLACES_API_KEY`: Optional direct Google Places API (New) search.
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`: Optional Gmail API integration.
+- `N8N_WEBHOOK_URL`: Optional external n8n background workflow worker.
+
+## Verification
+
+```bash
+npm run lint
+npm run build
+npx eslint firestore.rules
+node --test tests/workspace.test.mjs
+```

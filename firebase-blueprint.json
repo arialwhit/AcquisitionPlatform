@@ -1,0 +1,382 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Workspace user role and non-PII display metadata.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "staff", "viewer"] },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document for a workspace user.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Server-trusted marker granting admin privileges.",
+      "type": "object",
+      "properties": {
+        "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["grantedBy", "createdAt"]
+    },
+    "AcquisitionLead": {
+      "title": "AcquisitionLead",
+      "description": "Unified CRM record for Mechanic and Customer acquisition pipelines.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kind": { "type": "string", "enum": ["Mechanic", "Customer"] },
+        "status": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "name": { "type": "string", "maxLength": 160 },
+        "business": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "whatsapp": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 200 },
+        "city": { "type": "string", "maxLength": 120 },
+        "state": { "type": "string", "maxLength": 120 },
+        "address": { "type": "string", "maxLength": 300 },
+        "specialty": { "type": "string", "maxLength": 160 },
+        "website": { "type": "string", "maxLength": 300 },
+        "source": { "type": "string", "maxLength": 120 },
+        "sourceUrl": { "type": "string", "maxLength": 400 },
+        "confidence": { "type": "string", "enum": ["verified", "inferred", "manual", "imported"] },
+        "permissionStatus": { "type": "string", "enum": ["unknown", "granted", "denied", "opted_out"] },
+        "permissionEvidence": { "type": "string", "maxLength": 500 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "tags": { "type": "string", "maxLength": 300 },
+        "assignedTo": { "type": "string", "maxLength": 120 },
+        "vehicleMake": { "type": "string", "maxLength": 80 },
+        "vehicleModel": { "type": "string", "maxLength": 80 },
+        "vehicleYear": { "type": "string", "maxLength": 10 },
+        "experienceYears": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "kind", "status", "permissionStatus", "confidence", "createdAt", "updatedAt"]
+    },
+    "ContactConsent": {
+      "title": "ContactConsent",
+      "description": "Explicit opt-in or opt-out evidence tied to a lead.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "leadId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "channel": { "type": "string", "enum": ["whatsapp", "email", "both"] },
+        "status": { "type": "string", "enum": ["granted", "denied", "opted_out"] },
+        "evidence": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "leadId", "channel", "status", "evidence", "createdAt"]
+    },
+    "SuppressionEntry": {
+      "title": "SuppressionEntry",
+      "description": "Do-not-contact phone or email record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "value": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "channel": { "type": "string", "enum": ["whatsapp", "email", "all"] },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "value", "channel", "reason", "createdAt"]
+    },
+    "Campaign": {
+      "title": "Campaign",
+      "description": "Acquisition campaign draft, approval, and schedule metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "objective": { "type": "string", "maxLength": 120 },
+        "audience": { "type": "string", "enum": ["Mechanic", "Customer"] },
+        "location": { "type": "string", "maxLength": 120 },
+        "source": { "type": "string", "maxLength": 120 },
+        "segment": { "type": "string", "maxLength": 80 },
+        "channel": { "type": "string", "enum": ["WhatsApp", "Gmail", "WhatsApp and Gmail"] },
+        "message": { "type": "string", "maxLength": 4000 },
+        "attachment": { "type": "string", "maxLength": 500 },
+        "followup": { "type": "string", "maxLength": 2000 },
+        "start": { "type": "string", "maxLength": 30 },
+        "limit": { "type": "string", "maxLength": 12 },
+        "schedule": { "type": "string", "maxLength": 200 },
+        "agent": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["Draft", "Awaiting approval", "Approved", "Scheduled", "Running", "Paused", "Completed", "Cancelled", "Failed"] },
+        "approvedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "audience", "channel", "status", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Unified inbox conversation thread.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "leadId": { "type": "string", "maxLength": 128 },
+        "contactName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "contactHandle": { "type": "string", "maxLength": 200 },
+        "pipeline": { "type": "string", "enum": ["Mechanic", "Customer"] },
+        "channel": { "type": "string", "enum": ["WhatsApp", "Gmail"] },
+        "status": { "type": "string", "enum": ["open", "pending", "needs_attention", "resolved"] },
+        "handlingMode": { "type": "string", "enum": ["ai", "human"] },
+        "assignedTo": { "type": "string", "maxLength": 128 },
+        "lastMessage": { "type": "string", "maxLength": 500 },
+        "unreadCount": { "type": "number" },
+        "aiSummary": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "contactName", "pipeline", "channel", "status", "handlingMode", "createdAt", "updatedAt"]
+    },
+    "ConversationMessage": {
+      "title": "ConversationMessage",
+      "description": "Individual message inside a conversation thread.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "direction": { "type": "string", "enum": ["inbound", "outbound", "note"] },
+        "sender": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "deliveryStatus": { "type": "string", "enum": ["queued", "sent", "delivered", "read", "failed", "draft", "note"] },
+        "providerMessageId": { "type": "string", "maxLength": 200 },
+        "failureReason": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "direction", "sender", "content", "deliveryStatus", "createdAt"]
+    },
+    "AIAgentConfig": {
+      "title": "AIAgentConfig",
+      "description": "Configuration for a specialized Gemini AI agent.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 500 },
+        "instructions": { "type": "string", "maxLength": 4000 },
+        "model": { "type": "string", "maxLength": 80 },
+        "toolsDescription": { "type": "string", "maxLength": 500 },
+        "enabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "model", "enabled", "updatedAt"]
+    },
+    "AgentRun": {
+      "title": "AgentRun",
+      "description": "Auditable log of an AI command or agent invocation.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "agentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "response": { "type": "string", "maxLength": 8000 },
+        "toolsUsed": { "type": "string", "maxLength": 1000 },
+        "model": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["completed", "failed", "pending_approval"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "agentName", "prompt", "status", "createdAt"]
+    },
+    "AutomationWorkflow": {
+      "title": "AutomationWorkflow",
+      "description": "Visual automation workflow graph saved from React Flow.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "status": { "type": "string", "enum": ["draft", "active", "paused"] },
+        "nodesJson": { "type": "string", "maxLength": 30000 },
+        "edgesJson": { "type": "string", "maxLength": 15000 },
+        "nodeCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "status", "nodeCount", "createdAt", "updatedAt"]
+    },
+    "KnowledgeDocument": {
+      "title": "KnowledgeDocument",
+      "description": "Approved AutoTech ResQ knowledge document for agent grounding.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "content": { "type": "string", "maxLength": 20000 },
+        "sourceName": { "type": "string", "maxLength": 200 },
+        "size": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "topic", "createdAt", "updatedAt"]
+    },
+    "IntegrationConfig": {
+      "title": "IntegrationConfig",
+      "description": "Non-secret integration metadata and last test status.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "provider": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "status": { "type": "string", "enum": ["not_configured", "connected", "error"] },
+        "accountLabel": { "type": "string", "maxLength": 200 },
+        "lastCheckedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "provider", "status", "updatedAt"]
+    },
+    "ApiUsageRecord": {
+      "title": "ApiUsageRecord",
+      "description": "Recorded API request usage for cost and quota monitoring.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "provider": { "type": "string", "enum": ["gemini", "places", "search", "whatsapp", "gmail"] },
+        "model": { "type": "string", "maxLength": 80 },
+        "requests": { "type": "number" },
+        "inputTokens": { "type": "number" },
+        "outputTokens": { "type": "number" },
+        "failed": { "type": "boolean" },
+        "estimated": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "provider", "requests", "failed", "estimated", "createdAt"]
+    },
+    "ApprovalItem": {
+      "title": "ApprovalItem",
+      "description": "Administrator approval request for bulk or external actions.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kind": { "type": "string", "enum": ["campaign_launch", "sequence_activation", "limit_change", "template_approval", "agent_external", "data_export"] },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "decidedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "kind", "summary", "status", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable workspace audit trail event.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "category": { "type": "string", "enum": ["crm", "import", "export", "campaign", "ai", "workflow", "inbox", "approval", "auth", "integration"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "category", "text", "createdAt"]
+    },
+    "DataJobRecord": {
+      "title": "DataJobRecord",
+      "description": "Import or export job summary record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kind": { "type": "string", "enum": ["import", "export"] },
+        "format": { "type": "string", "maxLength": 20 },
+        "filename": { "type": "string", "maxLength": 200 },
+        "acceptedCount": { "type": "number" },
+        "rejectedCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "kind", "format", "acceptedCount", "rejectedCount", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Workspace user role & theme preferences."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII (email, phone) for a workspace user."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Admin role grants checked by security rules."
+    },
+    "/acquisition_leads/{leadId}": {
+      "schema": { "$ref": "#/entities/AcquisitionLead" },
+      "description": "Central Mechanic and Customer CRM prospects."
+    },
+    "/contact_consents/{consentId}": {
+      "schema": { "$ref": "#/entities/ContactConsent" },
+      "description": "Documented outreach consent records."
+    },
+    "/suppression_list/{entryId}": {
+      "schema": { "$ref": "#/entities/SuppressionEntry" },
+      "description": "Suppressed phone numbers and email addresses."
+    },
+    "/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/Campaign" },
+      "description": "Acquisition campaign drafts and lifecycle state."
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Unified inbox conversation threads."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ConversationMessage" },
+      "description": "Messages belonging to a conversation thread."
+    },
+    "/ai_agents/{agentId}": {
+      "schema": { "$ref": "#/entities/AIAgentConfig" },
+      "description": "Specialized Gemini AI agent configurations."
+    },
+    "/agent_runs/{runId}": {
+      "schema": { "$ref": "#/entities/AgentRun" },
+      "description": "Auditable AI command and agent execution history."
+    },
+    "/automation_workflows/{workflowId}": {
+      "schema": { "$ref": "#/entities/AutomationWorkflow" },
+      "description": "Visual automation workflows built in React Flow."
+    },
+    "/knowledge_documents/{docId}": {
+      "schema": { "$ref": "#/entities/KnowledgeDocument" },
+      "description": "Approved knowledge base documents for agent grounding."
+    },
+    "/integrations/{integrationId}": {
+      "schema": { "$ref": "#/entities/IntegrationConfig" },
+      "description": "Non-secret integration connection metadata."
+    },
+    "/api_usage/{usageId}": {
+      "schema": { "$ref": "#/entities/ApiUsageRecord" },
+      "description": "Tracked API usage records."
+    },
+    "/approvals/{approvalId}": {
+      "schema": { "$ref": "#/entities/ApprovalItem" },
+      "description": "Administrator approval queue."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable workspace audit logs."
+    },
+    "/imports/{importId}": {
+      "schema": { "$ref": "#/entities/DataJobRecord" },
+      "description": "Spreadsheet import job summaries."
+    },
+    "/exports/{exportId}": {
+      "schema": { "$ref": "#/entities/DataJobRecord" },
+      "description": "Data export job summaries."
+    }
+  }
+}

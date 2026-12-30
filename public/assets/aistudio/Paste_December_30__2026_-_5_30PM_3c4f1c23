@@ -1,0 +1,1409 @@
+# PROJECT: AUTOTECH RESQ GROWTH OS
+
+## 1. YOUR ROLE
+
+Act as a senior full-stack software architect, product designer, AI engineer, CRM developer and automation engineer.
+
+Build a production-oriented, AI-powered customer acquisition, lead generation, CRM and communication platform called AutoTech ResQ Growth OS.
+
+This is a real business application, not a landing page, static dashboard or UI prototype.
+
+The system must support:
+
+- Mechanic and roadside service provider acquisition.
+- Motorist and customer acquisition.
+- Automated prospect discovery.
+- Spreadsheet import and export.
+- AI-powered lead research and qualification.
+- WhatsApp Business messaging.
+- Gmail integration.
+- AI conversational agents.
+- Campaign management.
+- Automated follow-ups.
+- Onboarding workflows.
+- Analytics and reporting.
+- Human takeover and approval controls.
+
+Build the interface first, but architect it so that every major feature can be connected to a real backend service.
+
+Do not create fake production functionality, dummy analytics or simulated integrations presented as real.
+
+## 2. PRODUCT DESIGN
+
+Create a premium, modern SaaS dashboard.
+
+Design direction:
+
+- Professional enterprise CRM.
+- Clean and minimal.
+- Easy to navigate.
+- Responsive desktop, tablet and mobile.
+- Light and dark themes.
+- Smooth transitions and subtle animations.
+- Excellent data tables.
+- Modern charts.
+- Interactive sidebars and modals.
+- Real-time activity indicators.
+- Toast notifications.
+- Loading, error and empty states.
+- Professional typography.
+- Consistent spacing and visual hierarchy.
+
+Use AutoTech ResQ brand colours:
+
+- Primary navy: #0B1E38.
+- Primary orange: #E88A2C.
+- White: #FFFFFF.
+- Background: #F5F7FA.
+- Supporting grey: #64748B.
+
+The interface should look like a premium CRM product comparable to modern enterprise SaaS platforms.
+
+Avoid excessive gradients, unnecessary animations, cluttered screens and oversized cards.
+
+Create a collapsible sidebar and a global top navigation.
+
+## 3. APPLICATION NAVIGATION
+
+Create these main navigation sections:
+
+1. Overview.
+2. AI Command Centre.
+3. Lead Discovery.
+4. All Prospects.
+5. Mechanic CRM.
+6. Customer CRM.
+7. Campaigns.
+8. Unified Inbox.
+9. AI Agents.
+10. Automation Workflows.
+11. Knowledge Base.
+12. Analytics.
+13. Integrations.
+14. API Usage.
+15. Import & Export.
+16. Activity Logs.
+17. Settings.
+
+Every section must have its own functional page and logical navigation.
+
+## 4. OVERVIEW DASHBOARD
+
+Build a comprehensive acquisition dashboard.
+
+Display:
+
+- Total prospects.
+- New prospects discovered.
+- Imported contacts.
+- Qualified prospects.
+- Contacts with valid outreach permission.
+- Messages sent.
+- Messages delivered.
+- Messages read, where available.
+- Incoming replies.
+- Interested prospects.
+- Registration conversions.
+- Verified mechanics.
+- Activated service providers.
+- Customer registrations.
+- Campaign performance.
+- AI agent activity.
+- Pending approvals.
+- Failed automation tasks.
+
+Include date filters:
+
+- Today.
+- Yesterday.
+- Last 7 days.
+- Last 30 days.
+- Custom date range.
+
+Include charts for:
+
+- Lead acquisition over time.
+- Message performance.
+- Campaign conversion rates.
+- Mechanic onboarding funnel.
+- Customer acquisition funnel.
+- Lead sources.
+- AI agent activity.
+
+All metrics must be calculated from real backend data.
+
+Never populate production analytics with fabricated numbers.
+
+## 5. AI COMMAND CENTRE
+
+Create a central AI command interface.
+
+This is where the administrator communicates with the entire acquisition system.
+
+The interface should resemble a modern AI assistant.
+
+Allow natural-language instructions such as:
+
+- Find 100 mechanics in Abuja.
+- Find 50 auto electricians.
+- Import my mechanic database.
+- Remove duplicate phone numbers.
+- Find mechanics who have not been contacted.
+- Create a new mechanic acquisition campaign.
+- Show all mechanics who replied positively.
+- Follow up with eligible interested mechanics.
+- Find customers interested in roadside assistance.
+- Show all conversations awaiting human attention.
+- Export my verified mechanics.
+- Generate this week's acquisition report.
+
+The AI must understand instructions, identify the appropriate tools, ask for missing information and execute permitted actions.
+
+Implement function calling with Gemini.
+
+The AI must have access to controlled backend tools such as:
+
+- searchProspects
+- importContacts
+- deduplicateContacts
+- qualifyProspects
+- createCampaign
+- previewCampaign
+- requestCampaignApproval
+- launchApprovedCampaign
+- pauseCampaign
+- resumeCampaign
+- getConversations
+- replyToConversation
+- scheduleFollowUp
+- getAnalytics
+- exportContacts
+- getAgentStatus
+- getIntegrationStatus
+
+Do not allow Gemini to execute arbitrary database queries or unrestricted system commands.
+
+Campaign launches and other consequential bulk actions require explicit administrator approval.
+
+Display tool execution progress, results and errors in the chat interface.
+
+Maintain an auditable history of AI commands and actions.
+
+## 6. LEAD DISCOVERY ENGINE
+
+Build a complete lead research and discovery module.
+
+The application must discover prospects from legitimate business information sources.
+
+Support:
+
+- Google Maps / Places API.
+- Google Search grounding.
+- Business websites.
+- Public business directories where permitted.
+- Manually supplied prospect lists.
+- Excel and CSV uploads.
+- Future integrations with other lead research providers.
+
+Allow searches using:
+
+- Business category.
+- City.
+- State.
+- Country.
+- Specific service.
+- Business name.
+- Location.
+- Search keywords.
+
+Initial target geography: Abuja, Nigeria.
+
+Mechanic categories:
+
+- General automobile mechanics.
+- Auto electricians.
+- Car diagnostic specialists.
+- Vulcanizers.
+- Tyre repairers.
+- Battery and jump-start providers.
+- Towing operators.
+- Mobile mechanics.
+- Vehicle recovery operators.
+- Air-conditioning technicians.
+- Brake specialists.
+- Engine specialists.
+- Other roadside service providers.
+
+Customer prospect categories:
+
+- Individual motorists.
+- Fleet operators.
+- Transport companies.
+- Logistics companies.
+- Commercial vehicle operators.
+- Businesses operating vehicle fleets.
+
+Each discovery result should contain available information:
+
+- Business name.
+- Contact person's name, when available.
+- Phone number.
+- WhatsApp number, if verified.
+- Email.
+- Business address.
+- City.
+- State.
+- Specialty.
+- Website.
+- Social media pages.
+- Business source.
+- Source URL.
+- Discovery date.
+- Verification status.
+- Confidence score.
+
+Never invent missing contact information.
+
+Distinguish verified information from AI-inferred information.
+
+Do not scrape private accounts or bypass website access restrictions.
+
+Respect Google Places data policies, applicable privacy laws and source-specific retention restrictions.
+
+## 7. PROSPECT DATABASE AND CRM
+
+Build a central CRM database.
+
+Support two separate pipelines.
+
+### A. MECHANIC CRM
+
+Each mechanic record should support:
+
+- Unique lead ID.
+- Full name.
+- Business name.
+- Phone number.
+- WhatsApp number.
+- Email.
+- Specialty.
+- Years of experience.
+- Workshop name.
+- Workshop address.
+- City.
+- State.
+- Social media links.
+- Website.
+- Lead source.
+- Contact permission.
+- Permission evidence.
+- Discovery date.
+- Last contacted date.
+- Assigned campaign.
+- Conversation history.
+- Registration status.
+- Verification status.
+- Activation status.
+- Internal notes.
+- Assigned administrator.
+
+Mechanic lifecycle:
+
+New → Discovered → Qualified → Permission confirmed → Campaign eligible → Contacted → Interested → Onboarding → Registered → Verification pending → Verified → Activated.
+
+Additional statuses:
+
+- Not interested.
+- Unresponsive.
+- Invalid contact.
+- Duplicate.
+- Opted out.
+- Needs human assistance.
+
+### B. CUSTOMER CRM
+
+Each customer record should support:
+
+- Customer name.
+- Phone number.
+- Email.
+- City.
+- Location.
+- Vehicle make.
+- Vehicle model.
+- Vehicle year, when provided.
+- Customer service interests.
+- Enquiry history.
+- Lead source.
+- Contact permissions.
+- App registration status.
+- First service request status.
+- Follow-up status.
+- Internal notes.
+
+Customer lifecycle:
+
+New → Qualified → Permission confirmed → Contacted → Interested → App registration → First service request → Active customer.
+
+### CRM FEATURES
+
+Implement:
+
+- Global search.
+- Advanced filtering.
+- Sorting.
+- Pagination.
+- Bulk selection.
+- Bulk tagging.
+- Lead assignment.
+- Custom fields.
+- Saved filters.
+- Contact history.
+- Internal notes.
+- Activity timelines.
+- Duplicate detection.
+- CSV export.
+- Excel export.
+- JSON export.
+- Record editing.
+- Record deletion with appropriate permissions.
+- Import history.
+- Data validation.
+
+Normalize Nigerian phone numbers into international format, including +234 where appropriate.
+
+Deduplicate using normalized phone numbers and additional matching information.
+
+Do not merge records automatically when the match is uncertain.
+
+## 8. IMPORT AND EXPORT CENTRE
+
+Create a dedicated data management page.
+
+Support:
+
+- CSV uploads.
+- XLSX uploads.
+- Excel spreadsheets.
+- JSON imports.
+- Drag-and-drop uploads.
+- Column mapping.
+- Preview before importing.
+- Validation errors.
+- Duplicate detection.
+- Import summaries.
+- Rejected row downloads.
+- Import history.
+
+Allow administrators to map spreadsheet columns to CRM fields.
+
+For example:
+
+Excel column "Phone" → CRM phoneNumber.
+
+Excel column "Mechanic Type" → CRM specialty.
+
+Excel column "Location" → CRM location.
+
+Allow exporting:
+
+- All mechanics.
+- All customers.
+- Qualified leads.
+- Interested leads.
+- Registered mechanics.
+- Verified mechanics.
+- Campaign contacts.
+- Custom filtered records.
+
+Provide downloadable Excel and CSV files.
+
+The user must own their business data and be able to export it at any time.
+
+## 9. CAMPAIGN MANAGEMENT
+
+Build a comprehensive campaign management system.
+
+Allow the administrator to create campaigns for:
+
+- Mechanic onboarding.
+- Roadside service provider recruitment.
+- Customer acquisition.
+- Fleet partnership outreach.
+- General business enquiries.
+
+Campaign creation should include:
+
+1. Campaign name.
+2. Campaign objective.
+3. Target audience.
+4. Location.
+5. Lead source.
+6. Contact segment.
+7. Communication channel.
+8. Campaign message.
+9. Demo video or attachment.
+10. Follow-up sequence.
+11. Start date.
+12. Daily sending limit.
+13. Operating schedule.
+14. AI conversation agent.
+15. Approval settings.
+
+Allow campaign drafts, previews and approval.
+
+Before launching, display:
+
+- Total selected prospects.
+- Eligible contacts.
+- Contacts with missing permissions.
+- Duplicate records.
+- Invalid contacts.
+- Estimated messaging volume.
+- Available messaging budget or provider limits.
+- Campaign content.
+- Expected execution schedule.
+
+Only eligible, properly permissioned contacts should enter the sending queue.
+
+Campaign statuses:
+
+- Draft.
+- Awaiting approval.
+- Approved.
+- Scheduled.
+- Running.
+- Paused.
+- Completed.
+- Cancelled.
+- Failed.
+
+Include pause, resume and stop controls.
+
+Provide campaign-level analytics.
+
+## 10. WHATSAPP BUSINESS INTEGRATION
+
+Use the official Meta WhatsApp Business Platform Cloud API.
+
+Do not use unofficial WhatsApp Web automation libraries for production messaging.
+
+Create an Integrations page where administrators can connect their actual WhatsApp Business account.
+
+Implement Meta Embedded Signup where supported.
+
+Connection flow:
+
+1. Administrator clicks Connect WhatsApp.
+2. Meta authorization opens.
+3. Administrator authenticates with Facebook.
+4. Administrator selects or creates the WhatsApp Business Account.
+5. Administrator selects the business phone number.
+6. Required permissions and registration steps are completed.
+7. Backend securely stores the necessary credentials.
+8. Webhooks are configured and verified.
+9. Connection status is displayed in the dashboard.
+
+Support:
+
+- Business Account ID.
+- Phone Number ID.
+- Display phone number.
+- Webhook verification.
+- Webhook subscription.
+- Access token management.
+- Token expiration monitoring.
+- Connection health.
+- Template synchronization.
+- Messaging status synchronization.
+
+Use server-side secrets only.
+
+Never expose permanent access tokens in frontend code.
+
+### WHATSAPP MESSAGING ENGINE
+
+Implement:
+
+- Outbound messages.
+- Inbound messages.
+- Text messages.
+- Approved template messages.
+- Media messages where supported.
+- Video/demo sharing where supported.
+- Message delivery events.
+- Read receipts where available.
+- Failed message handling.
+- Retry logic.
+- Message IDs.
+- Conversation threading.
+- Opt-out processing.
+- Human takeover.
+
+Store message records with:
+
+- Message ID.
+- Contact ID.
+- Campaign ID.
+- Direction.
+- Message content.
+- Message type.
+- Delivery status.
+- Provider timestamp.
+- Failure reason.
+- Agent responsible.
+- Conversation ID.
+
+### MESSAGING COMPLIANCE
+
+Respect Meta's WhatsApp Business policies.
+
+Implement:
+
+- Documented recipient opt-in.
+- Approved templates for business-initiated messaging outside the customer service window.
+- The 24-hour customer service window.
+- Appropriate rate limits.
+- Opt-out keywords and commands.
+- Suppression lists.
+- Consent timestamps and evidence.
+- Message audit logs.
+
+Do not automatically message every imported number merely because it exists in a spreadsheet.
+
+A campaign approval is not a substitute for recipient consent.
+
+## 11. GMAIL INTEGRATION
+
+Implement official Google OAuth and Gmail API integration.
+
+Allow administrators to connect their Gmail account.
+
+Support:
+
+- Sending emails.
+- Receiving replies.
+- Email threading.
+- Conversation history.
+- Attachments where supported.
+- Draft generation.
+- Follow-up reminders.
+- Email templates.
+- Delivery and error reporting where available.
+
+Use Gmail OAuth securely.
+
+Store refresh tokens securely on the backend.
+
+Never expose OAuth secrets to the browser.
+
+Use Gmail sending limits and Google's applicable policies.
+
+Do not send unsolicited bulk email.
+
+Support unsubscribe and suppression mechanisms for promotional emails.
+
+Allow administrators to choose whether mechanic campaigns use WhatsApp, Gmail or both, depending on permission and eligibility.
+
+## 12. CENTRAL UNIFIED INBOX
+
+Build a professional shared inbox.
+
+This should be one of the most important pages in the application.
+
+Show:
+
+- WhatsApp conversations.
+- Gmail conversations.
+- Mechanic conversations.
+- Customer conversations.
+- Unread messages.
+- Pending responses.
+- AI-handled conversations.
+- Human-handled conversations.
+- Escalated conversations.
+
+Inbox layout:
+
+LEFT PANEL:
+- All conversations.
+- Unread.
+- WhatsApp.
+- Gmail.
+- Mechanics.
+- Customers.
+- Assigned to me.
+- AI active.
+- Needs attention.
+
+CENTRE PANEL:
+- Conversation history.
+- Message timestamps.
+- Attachments.
+- Delivery status.
+- Contact information.
+- Campaign attribution.
+
+RIGHT PANEL:
+- Lead profile.
+- Lead score.
+- CRM status.
+- Contact permissions.
+- AI summary.
+- Conversation notes.
+- Assigned agent.
+- Onboarding status.
+
+Allow administrators to:
+
+- Reply manually.
+- Enable AI assistance.
+- Pause AI automation.
+- Take over a conversation.
+- Return a conversation to AI handling.
+- Assign conversations.
+- Add internal notes.
+- Mark conversations resolved.
+- Escalate to support.
+
+AI must not respond while a human has explicitly taken control unless the administrator returns control to the agent.
+
+## 13. AI AGENT MANAGEMENT
+
+Create a dedicated AI Agents section.
+
+Support multiple specialised agents.
+
+### AGENT 1: LEAD RESEARCH AGENT
+
+Responsibilities:
+
+- Discover business prospects.
+- Research business websites.
+- Identify service categories.
+- Extract publicly available business information.
+- Enrich existing records.
+- Cite sources.
+- Assign confidence scores.
+
+### AGENT 2: DATA MANAGEMENT AGENT
+
+Responsibilities:
+
+- Clean contact records.
+- Normalize phone numbers.
+- Identify duplicates.
+- Categorize records.
+- Validate required fields.
+- Recommend data corrections.
+
+### AGENT 3: QUALIFICATION AGENT
+
+Responsibilities:
+
+- Identify suitable prospects.
+- Categorize mechanics.
+- Assess business relevance.
+- Detect invalid contacts.
+- Assign qualification scores.
+- Explain qualification decisions.
+
+### AGENT 4: CAMPAIGN AGENT
+
+Responsibilities:
+
+- Prepare campaign drafts.
+- Generate messages.
+- Recommend audience segments.
+- Prepare follow-up sequences.
+- Estimate campaign size.
+- Request administrator approval.
+
+### AGENT 5: WHATSAPP CONVERSATION AGENT
+
+Responsibilities:
+
+- Understand incoming WhatsApp messages.
+- Answer questions.
+- Explain AutoTech ResQ.
+- Share approved onboarding information.
+- Identify interested prospects.
+- Detect objections.
+- Schedule eligible follow-ups.
+- Escalate difficult conversations.
+
+### AGENT 6: EMAIL AGENT
+
+Responsibilities:
+
+- Understand incoming email.
+- Draft replies.
+- Answer product questions.
+- Send approved communications.
+- Maintain conversation context.
+- Identify follow-up opportunities.
+
+### AGENT 7: MECHANIC ONBOARDING AGENT
+
+Responsibilities:
+
+- Explain registration.
+- Share registration links.
+- Guide mechanics through registration.
+- Explain verification requirements.
+- Troubleshoot onboarding questions.
+- Track completion using real application events.
+
+### AGENT 8: CUSTOMER SUPPORT AGENT
+
+Responsibilities:
+
+- Answer customer enquiries.
+- Explain roadside assistance.
+- Explain how to request service.
+- Direct customers to the application.
+- Escalate unresolved cases.
+
+### AGENT 9: FOLLOW-UP AGENT
+
+Responsibilities:
+
+- Identify eligible pending follow-ups.
+- Check previous messages.
+- Avoid contacting opted-out prospects.
+- Respect WhatsApp service windows.
+- Use approved templates when necessary.
+- Stop when a person declines further communication.
+
+### AGENT 10: ANALYTICS AGENT
+
+Responsibilities:
+
+- Generate acquisition reports.
+- Compare campaign performance.
+- Identify conversion bottlenecks.
+- Report onboarding progress.
+- Explain campaign costs.
+- Produce exportable summaries.
+
+Each agent should have:
+
+- Name.
+- Description.
+- Role.
+- System instructions.
+- Assigned tools.
+- Model selection.
+- Temperature settings where supported.
+- Enabled/disabled state.
+- Execution logs.
+- Usage metrics.
+- Error history.
+
+Allow the administrator to edit agent instructions.
+
+Use Gemini as the primary AI provider.
+
+Support future model providers through a common provider interface.
+
+## 14. KNOWLEDGE BASE
+
+Create a central knowledge base.
+
+Administrators must be able to upload:
+
+- PDFs.
+- Word documents.
+- Text files.
+- FAQs.
+- Product documentation.
+- Onboarding guides.
+- Business policies.
+- Service descriptions.
+- Training materials.
+
+Create a knowledge base specifically for AutoTech ResQ.
+
+Include:
+
+- Company introduction.
+- What the platform does.
+- Mechanic registration instructions.
+- Customer registration instructions.
+- Mechanic verification process.
+- Commission policy.
+- Token policy.
+- Service request workflow.
+- Payment policies.
+- Support contacts.
+- Frequently asked questions.
+
+Allow agents to retrieve relevant information before answering.
+
+The AI must not invent prices, payment terms, earnings, commissions or registration requirements.
+
+Provide document management and knowledge-source attribution.
+
+## 15. AUTOMATION WORKFLOW BUILDER
+
+Create a visual automation system inspired by n8n.
+
+Allow administrators to create workflows using nodes.
+
+Supported nodes:
+
+- Start trigger.
+- New lead discovered.
+- New lead imported.
+- Contact qualified.
+- Consent confirmed.
+- Campaign approved.
+- WhatsApp message received.
+- Gmail message received.
+- Message delivered.
+- Message failed.
+- Lead interested.
+- Lead registered.
+- Mechanic verified.
+- Delay.
+- Condition.
+- AI agent.
+- Send WhatsApp template.
+- Send eligible WhatsApp reply.
+- Send email.
+- Update CRM record.
+- Assign administrator.
+- Create follow-up.
+- Request human approval.
+- Export report.
+- End workflow.
+
+Allow:
+
+- Drag and drop.
+- Connections between nodes.
+- Workflow testing.
+- Enable/disable.
+- Execution history.
+- Failure logs.
+- Retry.
+- Scheduling.
+- Conditional branches.
+
+Provide prebuilt templates.
+
+### WORKFLOW A: MECHANIC ACQUISITION
+
+New prospect → Validate → Deduplicate → Qualify → Verify permission → Campaign approval → Send approved outreach → Receive response → Gemini classifies → Interested → Share onboarding link → Track registration → Track verification → Update CRM.
+
+### WORKFLOW B: CUSTOMER ACQUISITION
+
+New customer lead → Validate → Permission check → Campaign approval → Contact through eligible channel → Handle enquiry → Share app link → Track registration → Track first service request.
+
+### WORKFLOW C: MECHANIC FOLLOW-UP
+
+Interested mechanic → Check last conversation → Check permission and channel eligibility → Determine next action → Send appropriate approved message → Update CRM → Stop if opted out or not interested.
+
+### WORKFLOW D: INBOUND CONVERSATION
+
+Incoming message → Verify sender → Find CRM record → Retrieve conversation → Retrieve relevant knowledge → Gemini response → Apply policy checks → Send response if eligible → Save conversation → Update lead status.
+
+### WORKFLOW E: REGISTRATION CONVERSION
+
+New application registration → Match acquisition lead → Update CRM → Notify administrator → Track verification → Mark activated when actual activation conditions are met.
+
+## 16. LIVE AUTOMATION MONITOR
+
+Create a dedicated page showing what the system is doing in real time.
+
+Display:
+
+- Active workflows.
+- Active AI agents.
+- Queued messages.
+- Messages being processed.
+- Completed tasks.
+- Failed tasks.
+- Incoming webhooks.
+- Scheduled follow-ups.
+- Pending approvals.
+- Last successful execution.
+- API errors.
+
+Create an activity feed.
+
+Example activity descriptions:
+
+- Research Agent discovered a new business.
+- Data Agent identified a duplicate.
+- Campaign Agent prepared a campaign.
+- Administrator approved a campaign.
+- WhatsApp message accepted by provider.
+- Incoming mechanic reply received.
+- Gemini classified lead as interested.
+- Onboarding link shared.
+- Registration event received.
+- Mechanic verification completed.
+
+These events must be generated from real execution logs.
+
+Provide pause and resume controls.
+
+Allow administrators to stop individual workflows without shutting down the whole platform.
+
+## 17. ANALYTICS AND REPORTING
+
+Build detailed analytics.
+
+### ACQUISITION METRICS
+
+- Prospects discovered.
+- Prospects imported.
+- Qualified prospects.
+- Eligible contacts.
+- Messages sent.
+- Messages delivered.
+- Replies.
+- Positive replies.
+- Negative replies.
+- Interested leads.
+- Registrations.
+- Verified mechanics.
+- Activated mechanics.
+
+### CONVERSION METRICS
+
+Calculate:
+
+- Delivery rate.
+- Reply rate.
+- Positive response rate.
+- Registration conversion rate.
+- Verification conversion rate.
+- Activation conversion rate.
+- Cost per acquired mechanic.
+- Cost per acquired customer.
+
+Clearly distinguish actual provider-reported delivery from locally recorded message acceptance.
+
+### REPORTING
+
+Allow reports by:
+
+- Campaign.
+- Date.
+- Communication channel.
+- Lead source.
+- Mechanic specialty.
+- Location.
+- AI agent.
+- Administrator.
+
+Support PDF, Excel and CSV exports.
+
+## 18. API USAGE AND COST MANAGEMENT
+
+Create an API usage dashboard.
+
+Track:
+
+- Gemini requests.
+- Gemini input tokens.
+- Gemini output tokens.
+- Estimated Gemini cost.
+- Google Places requests.
+- Search requests.
+- WhatsApp messages.
+- Gmail API requests.
+- Failed API calls.
+- Rate-limit errors.
+- Monthly usage.
+
+Where provider usage information is unavailable, label locally estimated metrics appropriately.
+
+Allow administrators to configure:
+
+- API keys.
+- Provider credentials.
+- Monthly budget limits.
+- Usage warnings.
+- Request limits.
+- Model selection.
+- Agent-specific model settings.
+
+Never expose secret API keys in frontend responses.
+
+Store secrets in server-side environment variables or a proper secret manager.
+
+## 19. INTEGRATIONS PAGE
+
+Create connection cards for:
+
+1. WhatsApp Business Cloud API.
+2. Gmail.
+3. Google Gemini.
+4. Google Maps / Places.
+5. Google Search grounding.
+6. Firebase.
+7. n8n.
+8. Future CRM integrations.
+
+Each card must show:
+
+- Connection status.
+- Account details where available.
+- Last successful synchronization.
+- Configuration status.
+- Error status.
+- Connect button.
+- Disconnect button.
+- Reconnect button.
+- Test connection button.
+
+Never show a connected status until a real connection test succeeds.
+
+## 20. NOTIFICATIONS AND APPROVALS
+
+Build an approval centre.
+
+Require explicit administrator approval for:
+
+- Launching a bulk campaign.
+- Activating new outreach sequences.
+- Changing major sending limits.
+- Approving new message templates.
+- Enabling new agents with external communication privileges.
+- Exporting sensitive contact data where applicable.
+
+Provide notifications for:
+
+- New interested leads.
+- New mechanic registrations.
+- Mechanic verification.
+- Failed campaigns.
+- WhatsApp disconnection.
+- Expiring credentials.
+- API quota warnings.
+- Human escalation.
+- Workflow failure.
+
+## 21. SECURITY AND ACCESS CONTROL
+
+Implement:
+
+- Firebase Authentication.
+- Role-based access control.
+- Administrator roles.
+- Staff roles.
+- Read-only roles.
+- Secure backend APIs.
+- Server-side permission checks.
+- Secret management.
+- Input validation.
+- Request rate limiting.
+- Audit logging.
+- Secure webhook verification.
+- Webhook idempotency.
+- Data retention policies.
+- Database backups.
+- Consent records.
+- Suppression lists.
+
+Support appropriate privacy requirements for Nigerian and international contacts.
+
+Do not expose customer or mechanic data to unauthorized users.
+
+Provide a secure administrator login.
+
+Do not put Gemini, WhatsApp or Gmail secrets in frontend code.
+
+## 22. TECHNICAL ARCHITECTURE
+
+Use a maintainable modern stack.
+
+Frontend:
+- React.
+- TypeScript.
+- Vite.
+- Tailwind CSS.
+- Framer Motion.
+- Reusable component architecture.
+- React Router.
+- React Query or equivalent server-state management.
+
+Backend:
+- Node.js.
+- TypeScript.
+- Express.
+- Firebase Admin SDK.
+- Firestore.
+- Firebase Storage.
+
+AI:
+- Gemini API.
+- Function calling.
+- Structured outputs.
+- Retrieval-augmented generation for the knowledge base.
+
+Automation:
+- n8n integration or equivalent internal workflow engine.
+- Persistent background jobs.
+- Scheduled tasks.
+- Queue processing.
+- Retry handling.
+
+Messaging:
+- WhatsApp Cloud API.
+- Gmail API.
+- Webhooks.
+
+Hosting:
+- Vercel for frontend.
+- Existing Render backend or Google Cloud Run for acquisition APIs.
+- Persistent workers for background automation.
+- Firebase for application data and authentication.
+- Secure secret management.
+
+Keep the acquisition platform separate from the existing roadside assistance application's critical request-processing paths.
+
+Do not replace or destructively modify existing AutoTech ResQ infrastructure.
+
+## 23. FIRESTORE DATA MODEL
+
+Design collections for:
+
+- users
+- acquisition_leads
+- mechanic_leads
+- customer_leads
+- campaigns
+- campaign_recipients
+- conversations
+- messages
+- contact_consents
+- suppression_list
+- ai_agents
+- agent_runs
+- agent_tool_calls
+- automation_workflows
+- workflow_executions
+- scheduled_tasks
+- knowledge_documents
+- integrations
+- api_usage
+- notifications
+- approvals
+- audit_logs
+- imports
+- exports
+
+Use consistent document IDs, timestamps, indexes and references.
+
+Support tenant-aware access architecture so the system can eventually support multiple businesses.
+
+Do not store large files directly in Firestore.
+
+Use Firebase Storage for documents and exports.
+
+Create indexes for common CRM filters and queries.
+
+## 24. EXISTING AUTOTECH RESQ INTEGRATION
+
+The platform must integrate with the existing AutoTech ResQ application.
+
+Existing Firebase project:
+
+levelup? NO.
+
+Use the existing AutoTech ResQ Firebase project:
+car-rescue-service-b5576.
+
+Do not confuse it with any other Firebase project.
+
+Existing application:
+https://smart-edge-frontend.onrender.com/
+
+Before implementing any integration:
+
+- Inspect the existing backend.
+- Inspect authentication.
+- Inspect mechanic registration.
+- Inspect verification.
+- Identify the actual mechanic collection and document structure.
+- Identify how registration events are generated.
+- Identify existing administrator permissions.
+
+Do not assume collection names.
+
+Do not overwrite existing user records.
+
+Create safe integration adapters and event listeners.
+
+Use the actual app registration and verification records to determine conversions.
+
+## 25. USER EXPERIENCE REQUIREMENTS
+
+The application must be intuitive.
+
+A new administrator should be able to:
+
+1. Log in.
+2. Connect WhatsApp.
+3. Connect Gmail.
+4. Configure Gemini.
+5. Upload a mechanic database.
+6. Review and clean imported contacts.
+7. Add onboarding information to the knowledge base.
+8. Create an acquisition campaign.
+9. Preview messages.
+10. Review eligibility and consent.
+11. Approve the campaign.
+12. Start automation.
+13. Monitor conversations.
+14. Intervene when needed.
+15. Track registrations.
+16. Export results.
+
+Create a guided onboarding wizard for first-time setup.
+
+Display setup progress.
+
+Include contextual help throughout the interface.
+
+## 26. IMPLEMENTATION RULES
+
+Do not build only a static mockup.
+
+Implement real frontend functionality wherever possible.
+
+Use clear service interfaces for backend integrations.
+
+If an API is not configured, show a clear configuration state.
+
+Do not pretend that an external service is connected.
+
+Do not invent data or analytics.
+
+Do not use placeholder functions that silently return success.
+
+Do not expose secrets.
+
+Do not implement unrestricted bulk messaging.
+
+Do not send messages without proper consent and applicable platform authorization.
+
+Do not delete or overwrite existing AutoTech ResQ data.
+
+Use modular architecture and reusable components.
+
+Write clean TypeScript.
+
+Handle loading, errors, retries and empty states.
+
+Add meaningful tests.
+
+Create a README with setup and deployment instructions.
+
+Create an .env.example file containing variable names only, never real secrets.
+
+## 27. REQUIRED DEVELOPMENT DELIVERABLES
+
+Build the project with:
+
+1. Complete dashboard UI.
+2. Responsive CRM.
+3. Lead discovery interface.
+4. Import/export module.
+5. Campaign manager.
+6. Unified inbox.
+7. AI agent management.
+8. Knowledge base.
+9. Automation workflow builder.
+10. Live activity monitor.
+11. Analytics.
+12. API usage dashboard.
+13. Integrations centre.
+14. Authentication and permissions.
+15. Backend API architecture.
+16. Firestore schema.
+17. Webhook architecture.
+18. WhatsApp integration service.
+19. Gmail integration service.
+20. Gemini agent service.
+21. Background worker architecture.
+22. Deployment documentation.
+23. Environment configuration.
+24. Testing strategy.
+
+## 28. DEVELOPMENT EXECUTION ORDER
+
+Work in the following stages.
+
+STAGE 1:
+Inspect the environment and create the application architecture.
+
+STAGE 2:
+Build the entire frontend and navigation.
+
+STAGE 3:
+Implement CRM, prospect management and spreadsheet imports.
+
+STAGE 4:
+Implement backend APIs and Firestore data models.
+
+STAGE 5:
+Implement authentication and administrator permissions.
+
+STAGE 6:
+Implement Gemini AI agents and function calling.
+
+STAGE 7:
+Implement lead discovery integrations.
+
+STAGE 8:
+Implement WhatsApp Cloud API and webhook handling.
+
+STAGE 9:
+Implement Gmail OAuth and email processing.
+
+STAGE 10:
+Implement the unified inbox.
+
+STAGE 11:
+Implement campaign scheduling and automation workers.
+
+STAGE 12:
+Implement analytics, API usage and reporting.
+
+STAGE 13:
+Integrate existing AutoTech ResQ registration and verification events.
+
+STAGE 14:
+Test the complete system.
+
+STAGE 15:
+Prepare production deployment.
+
+After each stage:
+
+- Explain what has been completed.
+- List files created or modified.
+- Identify remaining backend dependencies.
+- Run relevant tests.
+- Fix errors before moving forward.
+
+Do not claim a stage is complete if it only contains mock interfaces.
+
+## 29. FINAL PRODUCT EXPECTATION
+
+The final result must be a fully integrated AutoTech ResQ acquisition platform.
+
+I want to open one dashboard, connect my business accounts, import my database, configure my onboarding knowledge, approve a campaign and let the automation engine manage the permitted acquisition workflow.
+
+I should be able to monitor incoming WhatsApp conversations, see AI agents working, review messages, intervene in conversations, track prospects and export the entire CRM database.
+
+The platform must continue operating in the background even when the administrator closes the browser.
+
+It must be secure, auditable, scalable, maintainable and suitable for real commercial use.
+
+Build this as a real SaaS-quality business application. Do not stop at a dashboard mockup.

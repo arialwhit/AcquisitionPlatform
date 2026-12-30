@@ -1,269 +1,423 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { createBrowserRouter, Link, NavLink, Outlet, RouterProvider, useLocation, useNavigate, useOutletContext } from 'react-router'
-import { Activity, ArrowDownToLine, ArrowDownUp, ArrowLeft, ArrowRight, ArrowUpRight, Bell, BookOpen, Bot, CalendarDays, ChartNoAxesCombined, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, ClipboardCheck, CloudOff, Command, Database, FileSpreadsheet, GitBranch, Globe2, Inbox, LayoutDashboard, ListChecks, MapPin, Megaphone, Menu, Moon, PanelLeftClose, Plug, Plus, Search, Settings, ShieldCheck, SlidersHorizontal, Sparkles, Sun, Trash2, Upload, UserRoundCheck, Users, Wrench, X, Zap, type LucideIcon } from 'lucide-react'
-import { agents, blankLead, csvCell, customerStages, download, leadFields, leadKeys, mechanicStages, normalizePhone, parseCsv, providers, stagesFor, validateLead, type Campaign, type Kind, type Lead, type LeadField } from './workspace'
+import { useEffect, useState } from 'react'
+import {
+  createBrowserRouter,
+  Link,
+  NavLink,
+  Outlet,
+  RouterProvider,
+  useLocation,
+  useNavigate,
+} from 'react-router'
+import {
+  Activity,
+  ArrowDownUp,
+  Bell,
+  BookOpen,
+  Bot,
+  ChartNoAxesCombined,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  CircleHelp,
+  Command,
+  GitBranch,
+  Inbox,
+  LayoutDashboard,
+  Loader2,
+  Megaphone,
+  Menu,
+  Moon,
+  PanelLeftClose,
+  Plug,
+  Search,
+  Settings,
+  Sparkles,
+  Sun,
+  UserRoundCheck,
+  Users,
+  Wrench,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react'
+import { AuthProvider, useAuth } from './lib/auth'
+import { StoreProvider, useStore } from './lib/store'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { AuthScreen, EmailVerifyBanner } from './components/AuthGate'
+import { btn, buttonIcon, Empty, field, Mark, Modal, pill, stroke } from './components/ui'
+import { OverviewPage } from './pages/OverviewPage'
+import { CrmPage } from './pages/CrmPage'
+import { DataPage } from './pages/DataPage'
+import { InboxPage } from './pages/InboxPage'
+import { AnalyticsPage } from './pages/AnalyticsPage'
+import { CommandPage } from './pages/CommandPage'
+import { DiscoveryPage } from './pages/DiscoveryPage'
+import { CampaignsPage } from './pages/CampaignsPage'
+import {
+  ActivityPage,
+  AgentsPage,
+  IntegrationsPage,
+  KnowledgePage,
+  SettingsPage,
+  UsagePage,
+  WorkflowsPage,
+} from './pages/OperationsPages'
 
-const groups: [string, [string,string,LucideIcon][]][] = [
-  ['Workspace',[['Overview','/',LayoutDashboard],['AI Command Centre','/command',Sparkles]]],
-  ['Acquisition',[['Lead Discovery','/discovery',Search],['All Prospects','/prospects',Users],['Mechanic CRM','/mechanics',Wrench],['Customer CRM','/customers',UserRoundCheck],['Campaigns','/campaigns',Megaphone]]],
-  ['Operations',[['Unified Inbox','/inbox',Inbox],['AI Agents','/agents',Bot],['Automation Workflows','/workflows',GitBranch],['Knowledge Base','/knowledge',BookOpen]]],
-  ['Intelligence',[['Analytics','/analytics',ChartNoAxesCombined],['API Usage','/usage',Zap],['Activity Logs','/activity',Activity]]],
-  ['Administration',[['Integrations','/integrations',Plug],['Import & Export','/data',ArrowDownUp],['Settings','/settings',Settings]]],
+const groups: [string, [string, string, LucideIcon][]][] = [
+  [
+    'Workspace',
+    [
+      ['Overview', '/', LayoutDashboard],
+      ['AI Command Centre', '/command', Sparkles],
+    ],
+  ],
+  [
+    'Acquisition',
+    [
+      ['Lead Discovery', '/discovery', Search],
+      ['All Prospects', '/prospects', Users],
+      ['Mechanic CRM', '/mechanics', Wrench],
+      ['Customer CRM', '/customers', UserRoundCheck],
+      ['Campaigns', '/campaigns', Megaphone],
+    ],
+  ],
+  [
+    'Operations',
+    [
+      ['Unified Inbox', '/inbox', Inbox],
+      ['AI Agents', '/agents', Bot],
+      ['Automation Workflows', '/workflows', GitBranch],
+      ['Knowledge Base', '/knowledge', BookOpen],
+    ],
+  ],
+  [
+    'Intelligence',
+    [
+      ['Analytics', '/analytics', ChartNoAxesCombined],
+      ['API Usage', '/usage', Zap],
+      ['Activity Logs', '/activity', Activity],
+    ],
+  ],
+  [
+    'Administration',
+    [
+      ['Integrations', '/integrations', Plug],
+      ['Import & Export', '/data', ArrowDownUp],
+      ['Settings', '/settings', Settings],
+    ],
+  ],
 ]
-const pages = groups.flatMap(([,items])=>items)
-const btn='inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-rule bg-surface px-3.5 text-sm font-bold text-ink transition hover:bg-soft disabled:opacity-50'
-const primary='inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-orange px-4 text-sm font-extrabold text-navy transition hover:bg-[#f5a34f] disabled:opacity-50'
-const field='min-h-11 w-full rounded-lg border border-rule bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted'
-const card='rounded-xl border border-rule bg-surface shadow-[0_1px_3px_#10284d08]'
-const stroke='size-[18px] shrink-0'
-const fmt=(n:number)=>n.toLocaleString()
-const pill='inline-flex items-center gap-1.5 rounded-full border border-rule bg-soft px-2.5 py-1 text-xs font-bold text-muted'
-const buttonIcon='grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-soft hover:text-ink'
-type Workflow = { id:string; name:string; nodes:string[]; links:[number,number][] }
-type Doc = { id:string; name:string; size:number; topic:string }
-type Event = { text:string; date:string }
-type Store = {
-  leads:Lead[]; setLeads:React.Dispatch<React.SetStateAction<Lead[]>>; campaigns:Campaign[]; setCampaigns:React.Dispatch<React.SetStateAction<Campaign[]>>;
-  workflows:Workflow[];setWorkflows:React.Dispatch<React.SetStateAction<Workflow[]>>; docs:Doc[];setDocs:React.Dispatch<React.SetStateAction<Doc[]>>;
-  configs:Record<string,string[]>; setConfigs:React.Dispatch<React.SetStateAction<Record<string,string[]>>>;
-  events:Event[]; log:(text:string)=>void; toast:(text:string)=>void; dark:boolean; setDark:(value:boolean)=>void;
-}
-const useStore=()=>useOutletContext<Store>()
-function Mark(){return <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-orange text-navy"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 16.5 8.5 6h3L6 16.5H3Zm6 0L14.5 6h3L12 16.5H9Zm6 0 3-5.5h3l-3 5.5h-3Z" fill="currentColor"/><path d="M3 20h15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg></span>}
-function Status({children='Not connected'}:{children?:ReactNode}){return <span className={pill}><span className="size-1.5 rounded-full bg-orange"/>{children}</span>}
-function Modal({title,children,close,wide=false}:{title:string;children:ReactNode;close:()=>void;wide?:boolean}){
-  const ref=useRef<HTMLDialogElement>(null)
-  useEffect(()=>{const d=ref.current;d?.showModal();return()=>d?.close()},[])
-  return <dialog ref={ref} onCancel={close} aria-label={title} className={`m-auto max-h-[88dvh] w-[calc(100%-2rem)] ${wide?'max-w-3xl':'max-w-xl'} rounded-2xl border border-rule bg-surface p-0 text-ink shadow-2xl backdrop:bg-navy/65`}><div className="sticky top-0 z-10 flex items-center justify-between border-b border-rule bg-surface px-5 py-2"><h2 className="text-lg font-extrabold">{title}</h2><button className={buttonIcon} onClick={close} aria-label="Close dialog"><X size={19}/></button></div><div className="p-5">{children}</div></dialog>
-}
-function Shell(){
-  const [dark,setDark]=useState(false),[collapsed,setCollapsed]=useState(false),[mobile,setMobile]=useState(false)
-  const [leads,setLeads]=useState<Lead[]>([]),[campaigns,setCampaigns]=useState<Campaign[]>([]),[workflows,setWorkflows]=useState<Workflow[]>([]),[docs,setDocs]=useState<Doc[]>([]),[configs,setConfigs]=useState<Record<string,string[]>>({}),[events,setEvents]=useState<Event[]>([])
-  const [notice,toast]=useState(''),[popup,setPopup]=useState(''),[query,setQuery]=useState('')
-  const navigate=useNavigate(),location=useLocation()
-  function log(text:string){setEvents(xs=>[{text,date:new Date().toISOString()},...xs]);toast(text)}
-  useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light'},[dark])
-  useEffect(()=>{if(!notice)return;const t=setTimeout(()=>toast(''),4200);return()=>clearTimeout(t)},[notice])
-  useEffect(()=>{const f=(e:KeyboardEvent)=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setPopup('search')}};window.addEventListener('keydown',f);return()=>window.removeEventListener('keydown',f)},[])
-  const store:Store={leads,setLeads,campaigns,setCampaigns,workflows,setWorkflows,docs,setDocs,configs,setConfigs,events,log,toast,dark,setDark}
-  return <div className="min-h-screen bg-canvas text-ink">
-    {mobile&&<button className="fixed inset-0 z-30 bg-black/50 lg:hidden" aria-label="Close navigation" onClick={()=>setMobile(false)}/>}
-    <div className={`mx-auto lg:grid ${collapsed?'lg:grid-cols-[76px_minmax(0,1fr)]':'lg:grid-cols-[238px_minmax(0,1fr)]'}`}>
-      <aside className={`fixed inset-y-0 left-0 z-40 flex w-[238px] flex-col bg-navy text-[#dbe5f2] transition-transform lg:sticky lg:top-0 lg:h-dvh lg:w-auto lg:translate-x-0 ${mobile?'translate-x-0':'-translate-x-full'}`}>
-        <div className="flex h-[76px] shrink-0 items-center gap-3 border-b border-white/10 px-[18px]"><Mark/><div className={collapsed?'lg:hidden':''}><div className="whitespace-nowrap font-display text-[17px] font-extrabold tracking-tight text-white">AutoTech ResQ</div><div className="text-xs font-bold tracking-[.15em] text-[#f6a757]">GROWTH OS</div></div></div>
-        <nav aria-label="Main navigation" className="min-h-0 flex-1 overflow-y-auto px-3 py-3 [scrollbar-width:thin] [scrollbar-color:#344a66_transparent]">{groups.map(([label,items])=><div className="mb-3" key={label}><p className={`px-2.5 pb-1 pt-1 text-xs font-extrabold uppercase tracking-[.12em] text-[#a6b8cf] ${collapsed?'lg:hidden':''}`}>{label}</p>{items.map(([name,path,Icon])=><NavLink key={path} to={path} end={path==='/'} onClick={()=>setMobile(false)} title={name} aria-label={name} className={({isActive})=>`relative flex min-h-11 items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-semibold transition ${isActive?'bg-[#302c33] text-[#ffc184] before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-orange':'hover:bg-white/10 hover:text-white'} ${collapsed?'lg:justify-center':''}`}><Icon className={stroke}/><span className={collapsed?'lg:hidden':''}>{name}</span></NavLink>)}</div>)}</nav>
-        <div className="shrink-0 border-t border-white/10 p-3"><button onClick={()=>{setCollapsed(!collapsed);setMobile(false)}} className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm font-semibold hover:bg-white/10" aria-label={collapsed?'Expand sidebar':'Collapse sidebar'}><PanelLeftClose className={`${stroke} ${collapsed?'lg:rotate-180':''}`}/><span className={collapsed?'lg:hidden':''}>Collapse sidebar</span></button></div>
-      </aside>
-      <div className="min-w-0">
-        <header className="sticky top-0 z-20 flex min-h-[68px] items-center justify-between gap-2 border-b border-rule bg-surface/95 px-3 backdrop-blur md:px-7">
-          <div className="flex min-w-0 items-center gap-2.5"><button className={`${buttonIcon} lg:hidden`} aria-label="Open navigation" onClick={()=>setMobile(true)}><Menu size={20}/></button><span className="hidden text-sm font-medium text-muted sm:inline">Workspace</span><ChevronRight className="hidden size-4 text-muted sm:block"/><span className="truncate text-sm font-extrabold">{pages.find(([,p])=>p===location.pathname)?.[0]??'Workspace'}</span></div>
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-            <button onClick={()=>{setQuery('');setPopup('search')}} aria-label="Search workspace" className="flex min-h-11 items-center gap-2 rounded-lg border border-rule bg-canvas px-3 text-sm text-muted lg:min-w-[230px]"><Search size={17}/><span className="hidden flex-1 text-left lg:inline">Search workspace...</span><kbd className="hidden items-center gap-1 rounded border border-rule bg-surface px-1.5 py-0.5 text-xs font-semibold lg:flex"><Command size={12}/> K</kbd></button>
-            <button className={buttonIcon} aria-label={dark?'Light theme':'Dark theme'} onClick={()=>setDark(!dark)}>{dark?<Sun size={19}/>:<Moon size={19}/>}</button>
-            <button className={buttonIcon} aria-label="Notifications and approvals" onClick={()=>setPopup('notifications')}><Bell size={19}/></button>
-            <button className="flex min-h-11 items-center gap-2 rounded-lg border-l border-rule pl-2 sm:pl-3" aria-label="Workspace settings" onClick={()=>navigate('/settings')}><span className="grid size-8 place-items-center rounded-full bg-[#f9dfc3] text-xs font-extrabold text-navy">AR</span><span className="hidden text-left text-sm font-extrabold sm:inline">Workspace</span><ChevronDown className="hidden size-4 text-muted sm:block"/></button>
-          </div>
-        </header>
-        <main className="mx-auto max-w-[1680px] px-4 pb-12 pt-6 md:px-7 md:pt-7"><Outlet context={store}/></main>
+const pages = groups.flatMap(([, items]) => items)
+
+function Shell() {
+  const { user, profile, authReady } = useAuth()
+  const { leads, campaigns, approvals, notice, dark, setDark } = useStore()
+  const [collapsed, setCollapsed] = useState(false)
+  const [mobile, setMobile] = useState(false)
+  const [popup, setPopup] = useState('')
+  const [query, setQuery] = useState('')
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPopup('search')
+      }
+    }
+    window.addEventListener('keydown', f)
+    return () => window.removeEventListener('keydown', f)
+  }, [])
+
+  if (!authReady) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-canvas text-ink">
+        <div className="flex items-center gap-2 text-sm font-bold text-muted">
+          <Loader2 size={18} className="animate-spin text-orange" /> Loading AutoTech ResQ Growth OS…
+        </div>
       </div>
-    </div>
-    {notice&&<div role="status" className="fixed bottom-5 right-5 z-50 flex max-w-[calc(100%-2.5rem)] items-center gap-2 rounded-xl border border-white/15 bg-navy px-4 py-3 text-sm font-bold text-white shadow-lg"><Check size={18} className="text-orange"/>{notice}</div>}
-    {popup==='search'&&<Modal title="Search workspace" close={()=>setPopup('')}><input className={field} autoFocus value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search pages, prospects or drafts…" aria-label="Search query"/><div className="mt-3 space-y-1">{[...pages.map(([name,path])=>({name,path,type:'Page'})),...leads.map(l=>({name:l.name||l.business,path:`/prospects?q=${encodeURIComponent(l.name||l.business)}`,type:l.kind})),...campaigns.map(c=>({name:c.name,path:'/campaigns',type:'Draft'}))].filter(x=>x.name.toLowerCase().includes(query.trim().toLowerCase())).slice(0,9).map(x=><Link className="flex min-h-11 items-center justify-between rounded-lg px-3 text-sm hover:bg-soft" key={x.name+x.path} to={x.path} onClick={()=>setPopup('')}>{x.name}<span className={pill}>{x.type}</span></Link>)}</div></Modal>}
-    {popup==='notifications'&&<Modal title="Notifications & approvals" close={()=>setPopup('')}><Empty icon={Bell} title="No live notifications" text="A connected backend is required to receive notifications, review approvals and verify administrator access."/><Link className={btn} to="/integrations" onClick={()=>setPopup('')}>View integrations <ArrowRight size={16}/></Link></Modal>}
-  </div>
-}
-function Heading({title,description,action}:{title:string;description:string;action?:ReactNode}){
-  return <div className="mb-5 flex flex-wrap items-end justify-between gap-4"><div><h1 className="font-display text-[30px] font-extrabold leading-tight tracking-[-.035em] md:text-[34px]">{title}</h1><p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-muted">{description}</p></div>{action}</div>
-}
-function Empty({icon:Icon,title,text,children}:{icon:LucideIcon;title:string;text:string;children?:ReactNode}){return <div className="flex flex-col items-center justify-center px-4 py-10 text-center"><span className="mb-3 grid size-11 place-items-center rounded-xl bg-soft text-muted"><Icon size={21}/></span><h3 className="text-sm font-extrabold">{title}</h3><p className="mt-1 max-w-[310px] text-sm leading-relaxed text-muted">{text}</p>{children&&<div className="mt-4">{children}</div>}</div>}
-function Label({name,children}:{name:string;children:ReactNode}){return <label className="block text-sm font-bold"><span className="mb-1.5 block">{name}</span>{children}</label>}
-function DateFilter({value,onChange}:{value:string;onChange:(v:string)=>void}){const today=new Date().toLocaleDateString('en-CA');return <div className="flex flex-wrap items-center gap-2">{value==='Custom range'&&<><input type="date" aria-label="From date" defaultValue={today} className={`${field} w-auto`}/><input type="date" aria-label="To date" defaultValue={today} className={`${field} w-auto`}/></>}<div className="relative"><CalendarDays className="pointer-events-none absolute left-3 top-[13px] size-[17px] text-muted"/><select aria-label="Date range" className={`${field} w-auto appearance-none pl-9 pr-8 font-bold`} value={value} onChange={e=>onChange(e.target.value)}>{['Today','Yesterday','Last 7 days','Last 30 days','Custom range'].map(s=><option key={s}>{s}</option>)}</select><ChevronDown className="pointer-events-none absolute right-2.5 top-[15px] size-4 text-muted"/></div></div>}
-function Chart({title='Lead acquisition',period='Last 30 days',label='No acquisition data yet'}:{title?:string;period?:string;label?:string}){
-  const dates=Array.from({length:5},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(4-i)*(period==='Last 7 days'?2:7));return d.toLocaleDateString('en-US',{month:'short',day:'numeric'})})
-  return <section className={`${card} min-w-0 p-5`}><div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="text-lg font-extrabold tracking-tight">{title}</h2><p className="mt-1 text-sm text-muted">Trends for the selected reporting period</p></div><span className={pill}><span className="size-2 rounded-full bg-orange"/> Live data only</span></div>
-    <div className="relative mt-5 h-[166px] rounded-md border-b border-rule bg-[repeating-linear-gradient(to_bottom,var(--rule)_0,var(--rule)_1px,transparent_1px,transparent_41px)]"><div className="absolute inset-0 grid place-items-center"><div className="rounded-xl border border-rule bg-surface/95 px-5 py-3 text-center shadow-sm backdrop-blur"><ChartNoAxesCombined className="mx-auto mb-1.5 size-5 text-muted"/><strong className="text-sm">{label}</strong><p className="mt-0.5 text-sm text-muted">Reporting requires a connected backend.</p></div></div></div><div className="mt-2 flex justify-between gap-2 text-xs font-medium text-muted">{!['Today','Yesterday','Custom range'].includes(period)&&dates.map(d=><span key={d}>{d}</span>)}</div>
-  </section>
-}
-const setupSteps:[string,string,LucideIcon,string][]=[['Connect integrations','Link your messaging and AI providers.',Plug,'/integrations'],['Import your contacts','Review and map your prospect records.',Upload,'/data'],['Create a campaign','Prepare your first outreach draft.',Megaphone,'/campaigns']]
-function Overview(){
-  const [period,setPeriod]=useState('Last 30 days'),[setup,setSetup]=useState(false),[imageError,setImageError]=useState(false)
-  const {leads,campaigns,events}=useStore()
-  const done=[false,events.some(e=>e.text.includes('contacts imported')),campaigns.length>0]
-  const metric:[string,LucideIcon,string,string][]=[['Total prospects',Users,'bg-[#eaf0fc] text-[#31569b]','CRM records'],['Qualified prospects',UserRoundCheck,'bg-[#e6f5ee] text-[#23734d]','Qualification data'],['Messages sent',Megaphone,'bg-[#fff1e3] text-[#9b4c08]','Provider reporting'],['Registration conversions',ClipboardCheck,'bg-[#f0eafe] text-[#694ca0]','App registrations']]
-  return <>
-    <Heading title="Overview" description="Track acquisition, outreach and onboarding across your workspace." action={<DateFilter value={period} onChange={setPeriod}/>}/>
-    <section className="relative isolate mb-5 overflow-hidden rounded-2xl border border-[#253e5c] bg-[#0b1e38] text-white shadow-sm">
-      {!imageError&&<img className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_64%]" src="/abuja-night.png" onError={()=>setImageError(true)} alt=""/>}
-      <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#091b33_0%,#0b1e38eb_36%,#0b1e3866_72%,#0b1e382a_100%)]"/>
-      <div className="p-5 sm:p-7"><div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[#f6b36e65] bg-[#0b1e38c9] px-2.5 py-1 text-xs font-extrabold tracking-[.11em] text-[#ffc082]"><Sparkles size={13}/> ACQUISITION WORKSPACE</div><h2 className="max-w-xl text-[30px] font-extrabold leading-[1.1] tracking-[-.04em] sm:text-[38px]">Your growth command centre.</h2><p className="mt-2 max-w-[470px] text-sm leading-relaxed text-[#d9e5f5]">Find prospects, organize your pipeline and prepare permission-based outreach from one workspace.</p><div className="mt-4 flex flex-wrap gap-2.5"><button className={primary} onClick={()=>setSetup(true)}>Set up workspace <ArrowRight size={17}/></button><Link to="/command" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/30 bg-navy/80 px-3.5 text-sm font-bold hover:bg-navy"><Sparkles size={16}/> AI Command Centre</Link></div></div>
-      <div className="absolute bottom-5 right-5 hidden items-center gap-1.5 rounded-full border border-white/25 bg-navy/90 px-2.5 py-1 text-xs font-semibold text-white md:flex"><MapPin size={14} className="text-orange"/> Abuja, Nigeria</div>
-    </section>
-    <div className="mb-3 flex items-center justify-between gap-2"><h2 className="text-lg font-extrabold tracking-tight">Acquisition snapshot</h2><Link to="/analytics" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-extrabold text-ink hover:underline">View analytics <ArrowUpRight size={16}/></Link></div>
-    <div className="mb-5 grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 xl:grid-cols-4">{metric.map(([name,Icon,color,desc])=><section key={name} className={`${card} min-w-0 p-4`}><div className="flex items-center justify-between gap-2"><span className={`grid size-9 shrink-0 place-items-center rounded-lg ${color}`}><Icon size={18}/></span><span className={pill}>{name==='Total prospects'&&leads.length?'Session only':'No live data'}</span></div><p className="mt-3 text-sm font-bold text-muted">{name}</p><p className="my-0.5 font-display text-2xl font-extrabold">{name==='Total prospects'&&leads.length?fmt(leads.length):'—'}</p><p className="text-sm text-muted">{desc}</p></section>)}</div>
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1.75fr)_minmax(290px,1fr)]"><Chart period={period}/><section className={`${card} p-5`}><div className="flex items-start justify-between gap-2"><div><h2 className="text-lg font-extrabold tracking-tight">Workspace setup</h2><p className="mt-1 text-sm text-muted">Get ready for your first campaign.</p></div><span className="rounded-full bg-[#fff1e2] px-2.5 py-1 text-xs font-extrabold text-[#864306]">{done.filter(Boolean).length} / 3 complete</span></div><div className="my-4 h-1.5 overflow-hidden rounded-full bg-soft" role="progressbar" aria-label="Setup progress" aria-valuemin={0} aria-valuemax={3} aria-valuenow={done.filter(Boolean).length}><div className="h-full rounded-full bg-orange" style={{width:`${done.filter(Boolean).length/3*100}%`}}/></div><div className="divide-y divide-rule">{setupSteps.map(([title,desc,Icon,to],i)=><Link to={to} key={title} className="flex min-h-[57px] items-center gap-3 rounded-sm py-1.5 hover:bg-canvas"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-soft text-muted">{done[i]?<Check size={16}/>:<Icon size={16}/>}</span><span className="min-w-0 flex-1"><strong className="block text-sm">{title}</strong><span className="block text-sm text-muted">{desc}</span></span><ChevronRight size={16} className="shrink-0 text-muted"/></Link>)}</div></section></div>
-    <div className="mt-4 grid gap-4 lg:grid-cols-3">{[['Campaign performance',Megaphone,'/campaigns'],['AI agent activity',Bot,'/agents'],['Approvals & automation',ListChecks,'/activity']].map(([title,Icon,to])=>{const Glyph=Icon as LucideIcon;return <Link className={`${card} flex min-h-20 items-center gap-3 px-4 hover:bg-soft`} key={String(title)} to={String(to)}><Glyph size={19} className="text-muted"/><span className="flex-1 text-sm font-bold">{String(title)}<span className="block font-normal text-muted">No connected data</span></span><ArrowUpRight size={16}/></Link>})}</div>
-    {setup&&<Modal close={()=>setSetup(false)} title="Get started with Growth OS"><p className="mb-3 text-sm text-muted">Set up your workspace in this order. Contact imports and campaigns stay in this tab until a backend is available.</p>{setupSteps.map(([title,desc,Icon,to],i)=><Link key={title} to={to} className="flex min-h-16 items-center gap-3 border-b border-rule text-sm hover:bg-soft"><Icon size={20}/><span className="flex-1"><strong>{title}</strong><span className="block text-muted">{desc}</span></span>{done[i]?<Check size={18}/>:<ChevronRight size={18}/>}</Link>)}</Modal>}
-  </>
-}
-function Banner({children}:{children:ReactNode}){return <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-rule bg-soft px-4 py-3 text-sm leading-relaxed text-muted"><CloudOff size={18} className="mt-0.5 shrink-0"/><div>{children}</div></div>}
-function leadExport(leads:Lead[],type:string){
-  const keys=['id','kind','status',...leadKeys,'created'] as const
-  const rows=[Array.from(keys),...leads.map(l=>keys.map(k=>l[k]))]
-  if(type==='JSON') download('autotech-contacts.json',JSON.stringify(leads,null,2),'application/json')
-  else if(type==='Excel') return import('write-excel-file/browser').then(({default:write})=>write(rows.map(r=>r.map(value=>({value,type:String})))).toFile('autotech-contacts.xlsx'))
-  else download('autotech-contacts.csv',rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8')
-}
-function CRM({kind}:{kind?:Kind}){
-  const {leads,setLeads,log,toast}=useStore()
-  const location=useLocation()
-  const [search,setSearch]=useState(new URLSearchParams(location.search).get('q')??''),[status,setStatus]=useState(''),[sort,setSort]=useState('Recent'),[page,setPage]=useState(0),[selected,setSelected]=useState<string[]>([])
-  useEffect(()=>{setSearch(new URLSearchParams(location.search).get('q')??'');setPage(0)},[location.search])
-  const [editing,setEditing]=useState<Lead|null>(null),[error,setError]=useState(''),[remove,setRemove]=useState(false),[bulk,setBulk]=useState(''),[bulkValue,setBulkValue]=useState('')
-  const results=leads.filter(l=>(!kind||l.kind===kind)&&(!status||l.status===status)&&[l.name,l.business,l.phone,l.email,l.city,l.specialty,l.tags].join(' ').toLowerCase().includes(search.trim().toLowerCase())).sort((a,b)=>sort==='Name'?(a.name||a.business).localeCompare(b.name||b.business):b.created.localeCompare(a.created))
-  const current=Math.min(page,Math.max(0,Math.ceil(results.length/10)-1)),shown=results.slice(current*10,current*10+10)
-  const open=(lead:Lead)=>{setError('');setRemove(false);setEditing(lead)}
-  function save(e:FormEvent){e.preventDefault();if(!editing)return;const candidate={...editing,phone:editing.phone.trim(),email:editing.email.trim()};const issue=validateLead(candidate,leads);if(issue){setError(issue);return}candidate.phone=normalizePhone(candidate.phone);setLeads(xs=>xs.some(x=>x.id===candidate.id)?xs.map(x=>x.id===candidate.id?candidate:x):[candidate,...xs]);setEditing(null);log('Contact saved to this session.')}
-  return <><Heading title={kind?`${kind} CRM`:'All Prospects'} description="Review contact records, organize your pipeline and manage session edits." action={<button className={primary} onClick={()=>open(blankLead(kind??'Mechanic'))}><Plus size={18}/> Add prospect</button>}/>
-    <Banner><strong className="text-ink">Session workspace.</strong> No records are synced. A stage change does not grant outreach permission.</Banner>
-    <section className={card}><div className="flex flex-wrap items-center gap-2 border-b border-rule p-4">
-      <input className={`${field} max-w-[250px]`} type="search" placeholder="Search contacts…" aria-label="Search contacts" value={search} onChange={e=>{setSearch(e.target.value);setPage(0)}}/>
-      <select className={`${field} w-auto max-w-full`} aria-label="Pipeline status" value={status} onChange={e=>{setStatus(e.target.value);setPage(0)}}><option value="">All statuses</option>{(kind?stagesFor(kind):[...new Set([...stagesFor('Mechanic'),...stagesFor('Customer')])]).map(s=><option key={s}>{s}</option>)}</select>
-      <select className={`${field} w-auto`} aria-label="Sort contacts" value={sort} onChange={e=>setSort(e.target.value)}><option>Recent</option><option>Name</option></select>
-      <button className={`${btn} sm:ml-auto`} disabled={!results.length} onClick={()=>leadExport(selected.length?results.filter(l=>selected.includes(l.id)):results,'CSV')}><ArrowDownToLine size={16}/> Export CSV</button>
-    </div>
-    {selected.length>0&&<div className="flex flex-wrap items-center gap-2 px-4 pt-3 text-sm"><strong>{selected.length} selected</strong><button className={btn} onClick={()=>{setBulk('tags');setBulkValue('')}}>Add tags</button><button className={btn} onClick={()=>{setBulk('owner');setBulkValue('')}}>Assign owner</button><button className={buttonIcon} aria-label="Clear selection" onClick={()=>setSelected([])}><X size={16}/></button></div>}
-    <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm"><thead className="bg-canvas text-muted"><tr><th className="w-12 px-2"><label className="grid size-11 place-items-center"><input type="checkbox" aria-label="Select visible contacts" checked={shown.length>0&&shown.every(l=>selected.includes(l.id))} onChange={e=>setSelected(xs=>e.target.checked?[...new Set([...xs,...shown.map(l=>l.id)])]:xs.filter(id=>!shown.some(l=>l.id===id)))}/></label></th>{['Contact','Pipeline','Specialty / service','City','Stage','Action'].map(h=><th key={h} className="px-3 py-3">{h}</th>)}</tr></thead><tbody>{shown.map(l=><tr key={l.id} className="border-t border-rule"><td className="px-2"><label className="grid size-11 place-items-center"><input type="checkbox" aria-label={`Select ${l.name||l.business}`} checked={selected.includes(l.id)} onChange={e=>setSelected(xs=>e.target.checked?[...xs,l.id]:xs.filter(id=>id!==l.id))}/></label></td><td className="px-3 py-2"><strong>{l.name||l.business}</strong><span className="block text-muted">{l.phone||l.email}</span></td><td className="px-3">{l.kind}</td><td className="px-3">{l.specialty||'—'}</td><td className="px-3">{l.city||'—'}</td><td className="px-3"><span className={pill}>{l.status}</span></td><td className="px-3"><button className={btn} onClick={()=>open(l)}>Edit</button></td></tr>)}</tbody></table></div>
-    {!shown.length&&<Empty icon={Users} title={leads.length?'No matching prospects':'No prospects yet'} text={leads.length?'Change your search or status filter.':'Add a contact or import a spreadsheet to get started.'}><Link className={btn} to="/data">Import contacts <ArrowRight size={16}/></Link></Empty>}
-    <div className="flex items-center justify-between border-t border-rule px-4 py-1 text-sm text-muted"><span>{fmt(results.length)} records</span><div className="flex items-center gap-1"><button className={buttonIcon} disabled={!current} onClick={()=>setPage(current-1)} aria-label="Previous page"><ChevronLeft size={18}/></button><span>Page {current+1}</span><button className={buttonIcon} disabled={(current+1)*10>=results.length} onClick={()=>setPage(current+1)} aria-label="Next page"><ChevronRight size={18}/></button></div></div></section>
-    {editing&&<Modal wide title={leads.some(l=>l.id===editing.id)?'Edit prospect':'Add prospect'} close={()=>setEditing(null)}><form onSubmit={save} className="space-y-4"><div className="grid gap-3 sm:grid-cols-2"><Label name="Pipeline"><select className={field} value={editing.kind} onChange={e=>setEditing({...editing,kind:e.target.value as Kind,status:'New'})}><option>Mechanic</option><option>Customer</option></select></Label><Label name="Stage"><select className={field} value={editing.status} onChange={e=>setEditing({...editing,status:e.target.value})}>{stagesFor(editing.kind).map(s=><option key={s}>{s}</option>)}</select></Label>{leadKeys.map(k=><Label key={k} name={leadFields[k]}>{k==='notes'?<textarea className={field} value={editing[k]} onChange={e=>setEditing({...editing,[k]:e.target.value})}/>:<input className={field} value={editing[k]} onChange={e=>setEditing({...editing,[k]:e.target.value})}/>}</Label>)}</div>{error&&<p role="alert" className="text-sm font-bold text-red-700 dark:text-red-300">{error}</p>}<div className="flex flex-wrap justify-between gap-2">{leads.some(l=>l.id===editing.id)&&<button type="button" className={btn} onClick={()=>{if(!remove){setRemove(true);return}setLeads(xs=>xs.filter(l=>l.id!==editing.id));setSelected(xs=>xs.filter(id=>id!==editing.id));setEditing(null);log('Session contact removed.')}}><Trash2 size={16}/>{remove?'Confirm removal':'Remove from session'}</button>}<button className={`${primary} ml-auto`}>Save prospect</button></div></form></Modal>}
-    {bulk&&<Modal title={bulk==='tags'?'Add tags':'Assign owner'} close={()=>setBulk('')}><form className="space-y-4" onSubmit={e=>{e.preventDefault();setLeads(xs=>xs.map(x=>selected.includes(x.id)?{...x,[bulk]:bulk==='tags'?[x.tags,bulkValue.trim()].filter(Boolean).join(', '):bulkValue.trim()}:x));setBulk('');toast('Selected session contacts updated.')}}><Label name={bulk==='tags'?'Tag':'Owner name'}><input className={field} required value={bulkValue} onChange={e=>setBulkValue(e.target.value)}/></Label><button className={primary}>Apply to selection</button></form></Modal>}
-  </>
-}
-function DataCentre(){
-  const {leads,setLeads,log,toast,events}=useStore()
-  const [sheet,setSheet]=useState<string[][]>([]),[map,setMap]=useState<Partial<Record<LeadField,number>>>({}),[kind,setKind]=useState<Kind>('Mechanic'),[filename,setFilename]=useState(''),[error,setError]=useState(''),[loading,setLoading]=useState(false),[drag,setDrag]=useState(false),[segment,setSegment]=useState('All contacts'),[format,setFormat]=useState('CSV')
-  async function load(file?:File){
-    if(!file)return;setError('');setSheet([]);setLoading(true);setFilename(file.name)
-    try{
-      if(file.size>8_000_000)throw new Error('Choose a file smaller than 8 MB.')
-      let rows:string[][]
-      if(/\.xlsx$/i.test(file.name)){const {readSheet}=await import('read-excel-file/browser');rows=(await readSheet(file,1)).map(r=>r.map(v=>String(v??'')))}
-      else if(/\.json$/i.test(file.name)){const data=JSON.parse(await file.text());if(!Array.isArray(data)||!data.length||data.some(d=>!d||typeof d!=='object'||Array.isArray(d)))throw new Error('Use a JSON array of contact objects.');const headers=Array.from(new Set(data.slice(0,5001).flatMap(d=>Object.keys(d))));rows=[headers,...data.slice(0,5001).map(d=>headers.map(k=>String(d[k]??'')))]}
-      else if(/\.csv$/i.test(file.name))rows=parseCsv(await file.text())
-      else throw new Error('Choose a CSV, XLSX or JSON file.')
-      if(rows.length<2||rows.length>5001||rows[0].length>100)throw new Error('Use a header and 1–5,000 contact rows with up to 100 columns.')
-      const aliases:Partial<Record<LeadField,string[]>>={name:['name','fullname','contactname'],phone:['phonenumber','mobile','telephone'],business:['business','workshop'],specialty:['mechanictype','service'],city:['location','address']}
-      const clean=(s:string)=>s.toLowerCase().replace(/[^a-z0-9]/g,'')
-      setMap(Object.fromEntries(leadKeys.map(k=>[k,rows[0].findIndex(h=>[clean(k),clean(leadFields[k]),...(aliases[k]??[])].includes(clean(h)))])))
-      setSheet(rows)
-    }catch(e){setError(e instanceof Error?e.message:'This file could not be read.')}finally{setLoading(false)}
+    )
   }
-  const accepted:Lead[]=[];const rejected:{row:number;issue:string}[]=[]
-  sheet.slice(1).forEach((r,i)=>{const lead={...blankLead(kind),id:`preview-${i}`};leadKeys.forEach(k=>{lead[k]=r[map[k]??-1]?.trim()??''});const issue=validateLead(lead,[...leads,...accepted]);if(issue)rejected.push({row:i+2,issue});else accepted.push({...lead,phone:normalizePhone(lead.phone)})})
-  const filtered=leads.filter(l=>segment==='All contacts'||(segment==='Mechanics'?l.kind==='Mechanic':segment==='Customers'?l.kind==='Customer':segment==='Verified mechanics'?l.kind==='Mechanic'&&l.status==='Verified':l.status===segment))
-  return <><Heading title="Import & Export" description="Map spreadsheet columns, catch contact issues and download your session data."/><Banner><strong className="text-ink">Files are processed in this browser.</strong> Imports do not grant marketing consent. Refreshing clears imported records.</Banner>
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"><section className={`${card} p-5`}><h2 className="text-lg font-extrabold">Import contacts</h2><p className="mb-4 mt-1 text-sm text-muted">CSV, XLSX (first worksheet), or JSON · up to 8 MB</p><label className={`flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-rule p-4 text-center ${drag?'bg-soft':'bg-canvas'}`} onDragOver={e=>{e.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);if(!loading)void load(e.dataTransfer.files[0])}}><Upload size={23} className="mb-2 text-muted"/><strong className="text-sm">{loading?'Reading file…':filename||'Drop a file here or browse'}</strong><input type="file" aria-label="Choose spreadsheet" accept=".csv,.xlsx,.json" disabled={loading} className="mt-2 max-w-full text-sm text-muted file:mr-2 file:rounded file:border-0 file:bg-soft file:px-2 file:py-2" onChange={e=>{void load(e.target.files?.[0]);e.target.value=''}}/></label>{error&&<p role="alert" className="mt-3 text-sm font-bold text-red-700 dark:text-red-300">{error}</p>}
-    {sheet.length>0&&<div className="mt-5 space-y-4"><Label name="Destination pipeline"><select className={field} value={kind} onChange={e=>setKind(e.target.value as Kind)}><option>Mechanic</option><option>Customer</option></select></Label><h3 className="font-extrabold">Column mapping</h3><div className="grid gap-3 sm:grid-cols-2">{leadKeys.map(k=><Label key={k} name={leadFields[k]}><select className={field} value={map[k]??-1} onChange={e=>setMap({...map,[k]:Number(e.target.value)})}><option value={-1}>Do not import</option>{sheet[0].map((h,i)=><option value={i} key={i}>{h||`Column ${i+1}`}</option>)}</select></Label>)}</div><p className="text-sm font-bold">{accepted.length} ready · {rejected.length} rejected</p>{accepted.slice(0,5).map(a=><div key={a.id} className="flex flex-wrap justify-between gap-1 border-t border-rule pt-2 text-sm"><strong>{a.name||a.business}</strong><span className="text-muted">{a.phone||a.email}</span></div>)}{rejected.slice(0,5).map(r=><p className="text-sm text-muted" key={r.row}>Row {r.row}: {r.issue}</p>)}<div className="flex flex-wrap gap-2"><button className={primary} disabled={!accepted.length} onClick={()=>{setLeads(xs=>[...accepted.map(a=>({...a,id:crypto.randomUUID()})),...xs]);log(`${accepted.length} contacts imported · ${rejected.length} rejected.`);setSheet([]);setFilename('')}}>Import valid rows</button>{rejected.length>0&&<button className={btn} onClick={()=>download('rejected-rows.csv',['Row,Issue',...rejected.map(r=>`${r.row},${csvCell(r.issue)}`)].join('\r\n'),'text/csv')}>Download rejected rows</button>}</div></div>}
-    </section><div className="space-y-4"><section className={`${card} space-y-3 p-5`}><h2 className="text-lg font-extrabold">Export contacts</h2><Label name="Segment"><select className={field} value={segment} onChange={e=>setSegment(e.target.value)}>{['All contacts','Mechanics','Customers','Qualified','Interested','Verified mechanics'].map(s=><option key={s}>{s}</option>)}</select></Label><Label name="File format"><select className={field} value={format} onChange={e=>setFormat(e.target.value)}>{['CSV','Excel','JSON'].map(s=><option key={s}>{s}</option>)}</select></Label><button className={btn} disabled={!filtered.length} onClick={async()=>{try{await leadExport(filtered,format);log(`Exported ${filtered.length} session contacts.`)}catch{toast('Export failed. Please try again.')}}}><ArrowDownToLine size={17}/> Download {filtered.length} records</button></section><section className={`${card} p-5`}><h2 className="text-lg font-extrabold">Import history</h2>{events.some(e=>e.text.includes('contacts imported'))?events.filter(e=>e.text.includes('contacts imported')).map((e,i)=><p className="mt-3 text-sm" key={i}>{e.text} <span className="block text-muted">{new Date(e.date).toLocaleString()}</span></p>):<Empty icon={FileSpreadsheet} title="No session imports" text="Validated imports will appear here."/>}</section></div></div></>
+
+  if (!user) {
+    return <AuthScreen />
+  }
+
+  const pendingApprovals = approvals.filter((a) => a.status === 'pending')
+  const initials = (profile?.displayName || user.email || 'AR')
+    .split(/\s+/)
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+
+  return (
+    <div className="min-h-screen bg-canvas text-ink">
+      {mobile && (
+        <button
+          className="fixed inset-0 z-30 bg-black/50 lg:hidden"
+          aria-label="Close navigation"
+          onClick={() => setMobile(false)}
+        />
+      )}
+      <div
+        className={`mx-auto lg:grid ${collapsed ? 'lg:grid-cols-[76px_minmax(0,1fr)]' : 'lg:grid-cols-[238px_minmax(0,1fr)]'}`}
+      >
+        <aside
+          className={`fixed inset-y-0 left-0 z-40 flex w-[238px] flex-col bg-navy text-[#dbe5f2] transition-transform lg:sticky lg:top-0 lg:h-dvh lg:w-auto lg:translate-x-0 ${mobile ? 'translate-x-0' : '-translate-x-full'}`}
+        >
+          <div className="flex h-[76px] shrink-0 items-center gap-3 border-b border-white/10 px-[18px]">
+            <Mark />
+            <div className={collapsed ? 'lg:hidden' : ''}>
+              <div className="whitespace-nowrap font-display text-[17px] font-extrabold tracking-tight text-white">
+                AutoTech ResQ
+              </div>
+              <div className="text-xs font-bold tracking-[.15em] text-[#f6a757]">GROWTH OS</div>
+            </div>
+          </div>
+          <nav
+            aria-label="Main navigation"
+            className="min-h-0 flex-1 overflow-y-auto px-3 py-3 [scrollbar-width:thin] [scrollbar-color:#344a66_transparent]"
+          >
+            {groups.map(([label, items]) => (
+              <div className="mb-3" key={label}>
+                <p
+                  className={`px-2.5 pb-1 pt-1 text-xs font-extrabold uppercase tracking-[.12em] text-[#a6b8cf] ${collapsed ? 'lg:hidden' : ''}`}
+                >
+                  {label}
+                </p>
+                {items.map(([name, path, Icon]) => (
+                  <NavLink
+                    key={path}
+                    to={path}
+                    end={path === '/'}
+                    onClick={() => setMobile(false)}
+                    title={name}
+                    aria-label={name}
+                    className={({ isActive }) =>
+                      `relative flex min-h-11 items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-semibold transition ${
+                        isActive
+                          ? 'bg-[#302c33] text-[#ffc184] before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-orange'
+                          : 'hover:bg-white/10 hover:text-white'
+                      } ${collapsed ? 'lg:justify-center' : ''}`
+                    }
+                  >
+                    <Icon className={stroke} />
+                    <span className={collapsed ? 'lg:hidden' : ''}>{name}</span>
+                  </NavLink>
+                ))}
+              </div>
+            ))}
+          </nav>
+          <div className="shrink-0 border-t border-white/10 p-3">
+            <button
+              onClick={() => {
+                setCollapsed(!collapsed)
+                setMobile(false)
+              }}
+              className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm font-semibold hover:bg-white/10"
+              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              <PanelLeftClose className={`${stroke} ${collapsed ? 'lg:rotate-180' : ''}`} />
+              <span className={collapsed ? 'lg:hidden' : ''}>Collapse sidebar</span>
+            </button>
+          </div>
+        </aside>
+
+        <div className="min-w-0">
+          <header className="sticky top-0 z-20 flex min-h-[68px] items-center justify-between gap-2 border-b border-rule bg-surface/95 px-3 backdrop-blur md:px-7">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <button
+                className={`${buttonIcon} lg:hidden`}
+                aria-label="Open navigation"
+                onClick={() => setMobile(true)}
+              >
+                <Menu size={20} />
+              </button>
+              <span className="hidden text-sm font-medium text-muted sm:inline">Workspace</span>
+              <ChevronRight className="hidden size-4 text-muted sm:block" />
+              <span className="truncate text-sm font-extrabold">
+                {pages.find(([, p]) => p === location.pathname)?.[0] ?? 'Workspace'}
+              </span>
+            </div>
+            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+              <button
+                onClick={() => {
+                  setQuery('')
+                  setPopup('search')
+                }}
+                aria-label="Search workspace"
+                className="flex min-h-11 items-center gap-2 rounded-lg border border-rule bg-canvas px-3 text-sm text-muted lg:min-w-[230px]"
+              >
+                <Search size={17} />
+                <span className="hidden flex-1 text-left lg:inline">Search workspace...</span>
+                <kbd className="hidden items-center gap-1 rounded border border-rule bg-surface px-1.5 py-0.5 text-xs font-semibold lg:flex">
+                  <Command size={12} /> K
+                </kbd>
+              </button>
+              <button
+                className={buttonIcon}
+                aria-label={dark ? 'Light theme' : 'Dark theme'}
+                onClick={() => setDark(!dark)}
+              >
+                {dark ? <Sun size={19} /> : <Moon size={19} />}
+              </button>
+              <button
+                className={`${buttonIcon} relative`}
+                aria-label="Notifications and approvals"
+                onClick={() => setPopup('notifications')}
+              >
+                <Bell size={19} />
+                {pendingApprovals.length > 0 && (
+                  <span className="absolute right-2 top-2 size-2 rounded-full bg-orange" />
+                )}
+              </button>
+              <button
+                className="flex min-h-11 items-center gap-2 rounded-lg border-l border-rule pl-2 sm:pl-3"
+                aria-label="Account and settings"
+                onClick={() => navigate('/settings')}
+              >
+                <span className="grid size-8 place-items-center rounded-full bg-[#f9dfc3] text-xs font-extrabold text-navy">
+                  {initials}
+                </span>
+                <span className="hidden max-w-[120px] truncate text-left text-sm font-extrabold sm:inline">
+                  {profile?.displayName || 'Account'}
+                </span>
+                <ChevronDown className="hidden size-4 text-muted sm:block" />
+              </button>
+            </div>
+          </header>
+
+          <main className="mx-auto max-w-[1680px] px-4 pb-12 pt-6 md:px-7 md:pt-7">
+            <EmailVerifyBanner />
+            <Outlet />
+          </main>
+        </div>
+      </div>
+
+      {notice && (
+        <div
+          role="status"
+          className="fixed bottom-5 right-5 z-50 flex max-w-[calc(100%-2.5rem)] items-center gap-2 rounded-xl border border-white/15 bg-navy px-4 py-3 text-sm font-bold text-white shadow-lg"
+        >
+          <Check size={18} className="text-orange" />
+          {notice}
+        </div>
+      )}
+
+      {popup === 'search' && (
+        <Modal title="Search workspace" close={() => setPopup('')}>
+          <input
+            className={field}
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search pages, prospects or campaigns…"
+            aria-label="Search query"
+          />
+          <div className="mt-3 space-y-1">
+            {[
+              ...pages.map(([name, path]) => ({ name, path, type: 'Page' })),
+              ...leads.map((l) => ({
+                name: l.name || l.business || 'Unnamed',
+                path: `/prospects?q=${encodeURIComponent(l.name || l.business || '')}`,
+                type: l.kind,
+              })),
+              ...campaigns.map((c) => ({ name: c.name, path: '/campaigns', type: 'Campaign' })),
+            ]
+              .filter((x) => x.name.toLowerCase().includes(query.trim().toLowerCase()))
+              .slice(0, 10)
+              .map((x) => (
+                <Link
+                  className="flex min-h-11 items-center justify-between rounded-lg px-3 text-sm hover:bg-soft"
+                  key={x.name + x.path}
+                  to={x.path}
+                  onClick={() => setPopup('')}
+                >
+                  {x.name}
+                  <span className={pill}>{x.type}</span>
+                </Link>
+              ))}
+          </div>
+        </Modal>
+      )}
+
+      {popup === 'notifications' && (
+        <Modal title="Approvals & notifications" close={() => setPopup('')}>
+          {pendingApprovals.length ? (
+            <div className="space-y-2">
+              {pendingApprovals.map((a) => (
+                <div key={a.id} className="rounded-lg border border-rule p-3 text-sm">
+                  <strong>{a.summary}</strong>
+                  <span className="mt-0.5 block text-xs text-muted">{a.kind} · pending</span>
+                </div>
+              ))}
+              <Link className={btn} to="/activity" onClick={() => setPopup('')}>
+                Open approval queue
+              </Link>
+            </div>
+          ) : (
+            <Empty
+              icon={Bell}
+              title="No pending approvals"
+              text="Campaign approval requests and workspace alerts appear here live."
+            />
+          )}
+        </Modal>
+      )}
+    </div>
+  )
 }
-const campaignFields: [keyof Campaign,string,string[]?][]=[
-  ['name','Campaign name'],['objective','Objective',['Mechanic onboarding','Provider recruitment','Customer acquisition','Fleet partnership','Business enquiry']],
-  ['audience','Target audience',['Mechanic','Customer']],['location','Location'],['source','Lead source'],['segment','Contact segment',['All contacts','Qualified','Interested']],
-  ['channel','Channel',['WhatsApp','Gmail','WhatsApp and Gmail']],['attachment','Demo or attachment URL'],['start','Start date'],['limit','Daily sending limit'],
-  ['schedule','Operating schedule'],['agent','AI agent',['Unassigned',...agents.map(([name])=>name)]],['approval','Approval settings',['Administrator approval required']],
-]
-const freshCampaign=():Campaign=>({id:crypto.randomUUID(),name:'',objective:'Mechanic onboarding',audience:'Mechanic',location:'Abuja',source:'',segment:'All contacts',channel:'WhatsApp',message:'',attachment:'',followup:'',start:'',limit:'20',schedule:'',agent:'Unassigned',approval:'Administrator approval required'})
-function Campaigns(){
-  const {campaigns,setCampaigns,leads,log}=useStore()
-  const [draft,setDraft]=useState<Campaign|null>(null),[preview,setPreview]=useState(false)
-  const open=(c:Campaign)=>{setDraft(c);setPreview(false)}
-  const audience=draft?leads.filter(l=>l.kind===draft.audience&&(!draft.location||l.city.toLowerCase().includes(draft.location.toLowerCase()))&&(draft.segment==='All contacts'||l.status===draft.segment)):[]
-  return <><Heading title="Campaigns" description="Build outreach drafts, review audience eligibility and prepare content for approval." action={<button className={primary} onClick={()=>open(freshCampaign())}><Plus size={18}/> New campaign</button>}/><Banner>Only drafts are available in this session. Launch, pause, resume and approval require the permissions and consent checks of a connected backend.</Banner>
-    <section className={card}><div className="border-b border-rule px-5 py-4"><h2 className="text-lg font-extrabold">Campaign drafts</h2></div>{campaigns.length?campaigns.map(c=><div key={c.id} className="flex flex-wrap items-center gap-3 border-b border-rule p-4"><Megaphone size={20} className="text-muted"/><div className="flex-1"><strong>{c.name}</strong><p className="text-sm text-muted">{c.objective} · {c.channel}</p></div><Status>Draft</Status><button className={btn} onClick={()=>open(c)}>Edit & preview</button></div>):<Empty icon={Megaphone} title="No campaign drafts" text="Create a draft to review the content and audience without sending any messages."><button className={btn} onClick={()=>open(freshCampaign())}>Create a draft</button></Empty>}</section>
-    {draft&&<Modal title={preview?'Campaign preview':'Campaign draft'} wide close={()=>setDraft(null)}>{preview?<div className="space-y-4"><Banner>Eligibility and provider limits cannot be verified. No contacts can enter a sending queue from this workspace.</Banner><div className="grid gap-2 sm:grid-cols-3">{[['Matched session contacts',audience.length],['Permission unverified',audience.length],['Eligible to queue',0]].map(([name,num])=><div key={name} className="rounded-lg bg-soft p-3 text-sm"><strong className="block text-lg">{num}</strong>{name}</div>)}</div><p className="text-sm text-muted">{draft.channel} · {draft.start||'No start date'} · {draft.limit} daily limit · {draft.schedule||'No schedule specified'}</p>{draft.source&&<p className="text-sm text-muted">Requested lead source: {draft.source} (not verified in this session).</p>}<div className="whitespace-pre-wrap rounded-lg border border-rule p-4 text-sm">{draft.message}</div>{draft.followup&&<div className="whitespace-pre-wrap rounded-lg border border-rule p-4 text-sm"><strong>Follow-up</strong><p>{draft.followup}</p></div>}<div className="flex flex-wrap gap-2"><button className={btn} onClick={()=>setPreview(false)}><ArrowLeft size={16}/> Edit draft</button><button className={primary} onClick={()=>{setCampaigns(xs=>xs.some(c=>c.id===draft.id)?xs.map(c=>c.id===draft.id?draft:c):[draft,...xs]);setDraft(null);log('Campaign draft saved to this session.')}}>Save draft</button><button className={btn} disabled>Request approval</button></div></div>:<form className="space-y-4" onSubmit={e=>{e.preventDefault();setPreview(true)}}><div className="grid gap-3 sm:grid-cols-2">{campaignFields.map(([k,name,options])=><Label key={k} name={name}>{options?<select className={field} value={draft[k]} onChange={e=>setDraft({...draft,[k]:e.target.value})}>{options.map(o=><option key={o}>{o}</option>)}</select>:<input required={k==='name'||k==='limit'} type={k==='start'?'date':k==='limit'?'number':k==='attachment'?'url':'text'} min={k==='limit'?1:undefined} className={field} value={draft[k]} onChange={e=>setDraft({...draft,[k]:e.target.value})}/>}</Label>)}</div><Label name="Campaign message"><textarea className={`${field} min-h-24`} required value={draft.message} onChange={e=>setDraft({...draft,message:e.target.value})}/></Label><Label name="Follow-up sequence"><textarea className={field} value={draft.followup} onChange={e=>setDraft({...draft,followup:e.target.value})}/></Label><button className={primary}>Review preview <ArrowRight size={17}/></button></form>}</Modal>}
-  </>
+
+const router = createBrowserRouter([
+  {
+    path: '/',
+    Component: Shell,
+    children: [
+      { index: true, Component: OverviewPage },
+      { path: 'command', Component: CommandPage },
+      { path: 'discovery', Component: DiscoveryPage },
+      { path: 'prospects', element: <CrmPage key="prospects" /> },
+      { path: 'mechanics', element: <CrmPage key="mechanics" kind="Mechanic" /> },
+      { path: 'customers', element: <CrmPage key="customers" kind="Customer" /> },
+      { path: 'campaigns', Component: CampaignsPage },
+      { path: 'inbox', Component: InboxPage },
+      { path: 'agents', Component: AgentsPage },
+      { path: 'workflows', Component: WorkflowsPage },
+      { path: 'knowledge', Component: KnowledgePage },
+      { path: 'analytics', Component: AnalyticsPage },
+      { path: 'integrations', Component: IntegrationsPage },
+      { path: 'usage', Component: UsagePage },
+      { path: 'data', Component: DataPage },
+      { path: 'activity', Component: ActivityPage },
+      { path: 'settings', Component: SettingsPage },
+      { path: 'login', Component: SettingsPage },
+      {
+        path: '*',
+        element: (
+          <Empty
+            icon={CircleHelp}
+            title="Page not found"
+            text="This link does not match a workspace page."
+          >
+            <Link to="/" className={btn}>
+              Back to overview
+            </Link>
+          </Empty>
+        ),
+      },
+    ],
+  },
+])
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <AuthProvider>
+        <StoreProvider>
+          <RouterProvider router={router} />
+        </StoreProvider>
+      </AuthProvider>
+    </ErrorBoundary>
+  )
 }
-const templates:Record<string,string[]>={
-  'Mechanic acquisition':['New lead discovered','Validate contact','Check duplicates','Qualify contact','Check consent','Request human approval','Send WhatsApp template','Wait for response','AI agent','Share onboarding link','Lead registered','Mechanic verified','Update CRM record','End workflow'],
-  'Customer acquisition':['New lead imported','Validate contact','Check consent','Request human approval','Send email','AI agent','Share onboarding link','Lead registered','First service request','End workflow'],
-  'Mechanic follow-up':['Lead interested','Check consent','Condition','Create follow-up','Update CRM record','End workflow'],
-  'Inbound conversation':['WhatsApp message received','Find CRM record','Retrieve knowledge','AI agent','Condition','Send eligible WhatsApp reply','Update CRM record','End workflow'],
-  'Registration conversion':['Lead registered','Find CRM record','Update CRM record','Assign administrator','Mechanic verified','End workflow'],
-}
-const nodeTypes=['Start trigger','New lead discovered','New lead imported','Contact qualified','Consent confirmed','Campaign approved','WhatsApp message received','Gmail message received','Message delivered','Message failed','Lead interested','Lead registered','Mechanic verified','Delay','Condition','AI agent','Send WhatsApp template','Send eligible WhatsApp reply','Send email','Update CRM record','Assign administrator','Create follow-up','Request human approval','Export report','End workflow']
-function Workflows(){
-  const {workflows,setWorkflows,log}=useStore()
-  const [draft,setDraft]=useState<Workflow|null>(null),[test,setTest]=useState(''),[from,setFrom]=useState(''),[to,setTo]=useState(''),[node,setNode]=useState(nodeTypes[0])
-  function open(name:string,nodes:string[]){setDraft({id:crypto.randomUUID(),name,nodes,links:nodes.slice(1).map((_,i)=>[i,i+1])});setTest('');setFrom('');setTo('')}
-  function move(a:number,b:number){if(!draft||a===b||!draft.nodes[a]||!draft.nodes[b])return;const order=draft.nodes.map((_,i)=>i);order.splice(b,0,...order.splice(a,1));setDraft({...draft,nodes:order.map(i=>draft.nodes[i]),links:draft.links.map(([x,y])=>[order.indexOf(x),order.indexOf(y)])});setFrom('');setTo('');setTest('')}
-  function check(){if(!draft)return;const seen=new Set<number>(),path=new Set<number>();let cycle=false;const visit=(x:number)=>{if(path.has(x)){cycle=true;return}if(seen.has(x))return;seen.add(x);path.add(x);for(const [,y] of draft.links.filter(([a])=>a===x))visit(y);path.delete(x)};if(draft.nodes.length)visit(0);setTest(!draft.nodes.length?'Add a start node.':cycle?'A connection creates a cycle. Remove it.':seen.size!==draft.nodes.length?'Some nodes cannot be reached from the first node.':'All nodes are reachable from the first node. No external actions ran.')}
-  return <><Heading title="Automation Workflows" description="Build node-based workflows, review connections and validate draft structure." action={<button className={primary} onClick={()=>open('Untitled workflow',['Start trigger'])}><Plus size={18}/> New workflow</button>}/><Banner>Drafts do not run. Scheduler, node execution, retries and live controls require a connected worker.</Banner>
-    {!draft?<><h2 className="mb-3 text-lg font-extrabold">Workflow templates</h2><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{Object.entries(templates).map(([name,nodes])=><button className={`${card} flex min-h-24 items-center gap-3 p-4 text-left hover:bg-soft`} key={name} onClick={()=>open(name,nodes)}><span className="grid size-10 place-items-center rounded-xl bg-soft text-muted"><GitBranch size={19}/></span><span className="flex-1 text-sm font-bold">{name}<span className="mt-1 block font-medium text-muted">{nodes.length} nodes · Use template</span></span><ArrowUpRight size={17}/></button>)}</div><section className={`${card} mt-5 p-5`}><h2 className="text-lg font-extrabold">Session drafts</h2>{workflows.length?workflows.map(w=><div className="mt-2 flex flex-wrap items-center gap-3 border-t border-rule pt-2" key={w.id}><strong className="grow text-sm">{w.name}</strong><span className={pill}>{w.nodes.length} nodes</span><button className={btn} onClick={()=>{setDraft(w);setTest('');setFrom('');setTo('')}}>Open draft</button></div>):<Empty icon={GitBranch} title="No saved drafts" text="Start from a template or build your own workflow."/>}</section></>:<div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_280px]"><section className={`${card} overflow-hidden`}><div className="flex flex-wrap items-center gap-2 border-b border-rule p-3"><button className={buttonIcon} onClick={()=>setDraft(null)} aria-label="Close editor"><ArrowLeft size={18}/></button><input aria-label="Workflow name" className={`${field} min-w-0 grow basis-36`} value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/><button className={btn} onClick={check}>Validate structure</button><button className={primary} disabled={!draft.name.trim()} onClick={()=>{setWorkflows(xs=>xs.some(w=>w.id===draft.id)?xs.map(w=>w.id===draft.id?draft:w):[draft,...xs]);log('Workflow draft saved to this session.')}}>Save draft</button></div>
-    {test&&<p role="status" className="border-b border-rule bg-soft px-4 py-3 text-sm">{test}</p>}
-    <div className="min-h-[370px] bg-canvas bg-[radial-gradient(var(--rule)_1px,transparent_1px)] bg-[length:18px_18px] p-4 sm:p-6"><ol className="mx-auto max-w-md">{draft.nodes.map((title,i)=><li key={`${title}-${i}`} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const val=e.dataTransfer.getData('text/plain');if(val)move(Number(val),i)}}>
-    {i>0&&<div className="mx-auto h-4 w-px bg-orange"/>}<div draggable onDragStart={e=>e.dataTransfer.setData('text/plain',String(i))} className="flex flex-wrap items-center gap-1 rounded-xl border border-rule bg-surface px-2 py-1"><span className="grid size-7 place-items-center rounded-lg bg-soft text-xs font-extrabold">{i+1}</span><strong className="ml-1 flex-1 text-sm">{title}</strong><button className={buttonIcon} aria-label={`Move ${i+1} up`} disabled={i===0} onClick={()=>move(i,i-1)}>↑</button><button className={buttonIcon} aria-label={`Move ${i+1} down`} disabled={i===draft.nodes.length-1} onClick={()=>move(i,i+1)}>↓</button><button className={buttonIcon} aria-label={`Remove step ${i+1}`} onClick={()=>{setDraft({...draft,nodes:draft.nodes.filter((_,j)=>i!==j),links:draft.links.filter(([x,y])=>x!==i&&y!==i).map(([x,y])=>[x>i?x-1:x,y>i?y-1:y])});setFrom('');setTo('');setTest('')}}><X size={16}/></button></div></li>)}</ol></div></section>
-    <section className={`${card} space-y-3 self-start p-4`}><h2 className="font-extrabold">Node library</h2><select aria-label="Node type" className={field} value={node} onChange={e=>setNode(e.target.value)}>{nodeTypes.map(n=><option key={n}>{n}</option>)}</select><button className={btn} disabled={draft.nodes.length>=40} onClick={()=>{setDraft({...draft,nodes:[...draft.nodes,node]});setTest('')}}><Plus size={16}/> Add node</button><h2 className="border-t border-rule pt-3 font-extrabold">Connections</h2><div className="grid grid-cols-2 gap-2">{[[from,setFrom,'From'],[to,setTo,'To']].map(([value,set,label])=><Label name={String(label)} key={String(label)}><select className={field} value={String(value)} onChange={e=>(set as (v:string)=>void)(e.target.value)}><option value="">Step</option>{draft.nodes.map((_,i)=><option key={i} value={i}>{i+1}</option>)}</select></Label>)}</div><button className={btn} disabled={!from||!to||from===to||draft.links.some(([a,b])=>a===Number(from)&&b===Number(to))} onClick={()=>{setDraft({...draft,links:[...draft.links,[Number(from),Number(to)]]});setTest('')}}>Connect steps</button><ul className="max-h-48 overflow-auto">{draft.links.map(([a,b],i)=><li key={`${a}-${b}`} className="flex items-center justify-between border-b border-rule text-sm"><span>Step {a+1} → {b+1}</span><button className={buttonIcon} aria-label={`Remove connection ${a+1} to ${b+1}`} onClick={()=>{setDraft({...draft,links:draft.links.filter((_,j)=>j!==i)});setTest('')}}><X size={15}/></button></li>)}</ul></section></div>}
-  </>
-}
-function Discovery(){
-  const [kind,setKind]=useState<Kind>('Mechanic'),[review,setReview]=useState(''),[params,setParams]=useState({city:'Abuja',state:'Federal Capital Territory',country:'Nigeria',keywords:'',name:'',category:''})
-  const categories=kind==='Mechanic'?['General automobile mechanics','Auto electricians','Car diagnostic specialists','Vulcanizers','Tyre repairers','Battery and jump-start providers','Towing operators','Mobile mechanics','Vehicle recovery operators','Air-conditioning technicians','Brake specialists','Engine specialists','Other roadside service providers']:['Individual motorists','Fleet operators','Transport companies','Logistics companies','Commercial vehicle operators','Businesses operating vehicle fleets']
-  return <><Heading title="Lead Discovery" description="Prepare a business prospect search by service and geography." action={<Link className={btn} to="/integrations"><Plug size={17}/> Configure providers</Link>}/><Banner>Places and Search grounding are not connected. Reviewing a search will not make any provider requests.</Banner><div className="grid gap-4 xl:grid-cols-2"><form className={`${card} space-y-4 p-5`} onSubmit={e=>{e.preventDefault();setReview(`${params.category||kind} · ${[params.city,params.state,params.country].filter(Boolean).join(', ')}`)}}><Label name="Prospect type"><select className={field} value={kind} onChange={e=>{setKind(e.target.value as Kind);setParams({...params,category:''})}}><option>Mechanic</option><option>Customer</option></select></Label><Label name="Business category"><select className={field} value={params.category} onChange={e=>setParams({...params,category:e.target.value})}><option value="">Any category</option>{categories.map(c=><option key={c}>{c}</option>)}</select></Label><div className="grid gap-3 sm:grid-cols-2">{([['city','City'],['state','State'],['country','Country'],['name','Business name'],['keywords','Keywords or specific service']] as const).map(([k,l])=><Label name={l} key={k}><input className={field} value={params[k]} onChange={e=>setParams({...params,[k]:e.target.value})}/></Label>)}</div><button className={primary}><Search size={17}/> Review search</button></form><section className={card}><Empty icon={MapPin} title={review?'Search prepared':'No discovery results'} text={review?`${review}. No search ran; connect a provider to retrieve verified results.`:'Results will include source links, contact details and verification when provided.'}><Link className={btn} to="/data">Import a supplied list</Link></Empty></section></div></>
-}
-function CommandCentre(){
-  const suggestions=['Find 100 mechanics in Abuja','Import my mechanic database','Create a new mechanic acquisition campaign','Export my verified mechanics','Show conversations awaiting human attention','Generate this week’s acquisition report']
-  const [prompt,setPrompt]=useState(''),[requests,setRequests]=useState<string[]>([])
-  const destination=(s:string)=>/import|export/i.test(s)?'/data':/campaign/i.test(s)?'/campaigns':/conversation/i.test(s)?'/inbox':/report/i.test(s)?'/analytics':'/discovery'
-  return <><Heading title="AI Command Centre" description="Prepare instructions for discovery, data management and outreach." action={<Status>Gemini not connected</Status>}/><section className={`${card} overflow-hidden`}><div className="border-b border-rule p-5"><div className="mb-2 grid size-11 place-items-center rounded-xl bg-[#fff1e2] text-[#884607]"><Sparkles size={22}/></div><h2 className="text-xl font-extrabold">What would you like to work on?</h2><p className="mt-1 text-sm text-muted">You can stage an instruction or open a related workspace page. No commands are sent to AI.</p></div><div className="grid gap-2 p-5 sm:grid-cols-2">{suggestions.map(s=><button key={s} className={`${btn} justify-start text-left`} onClick={()=>setPrompt(s)}><Sparkles size={15} className="shrink-0"/>{s}</button>)}</div>{requests.map((s,i)=><div key={i} className="mx-5 mb-3 rounded-xl border border-rule bg-canvas p-4 text-sm"><strong>{s}</strong><p className="my-2 text-muted">Not executed. Gemini and its approved backend tools are unavailable.</p><Link to={destination(s)} className={btn}>Open related workspace <ArrowRight size={16}/></Link></div>)}<form className="flex flex-wrap gap-2 border-t border-rule p-5" onSubmit={e=>{e.preventDefault();if(prompt.trim()){setRequests(xs=>[...xs,prompt.trim()]);setPrompt('')}}}><input aria-label="AI instruction" placeholder="Enter an instruction…" className={`${field} min-w-0 grow basis-48`} value={prompt} onChange={e=>setPrompt(e.target.value)}/><button className={primary} disabled={!prompt.trim()}>Stage instruction <ArrowRight size={16}/></button></form></section></>
-}
-function InboxPage(){
-  const filters=['All conversations','Unread','WhatsApp','Gmail','Mechanics','Customers','Assigned to me','AI active','Needs attention']
-  const [filter,setFilter]=useState(filters[0])
-  return <><Heading title="Unified Inbox" description="Review conversations, monitor agent handoffs and manage follow-ups."/><Banner>Connect WhatsApp or Gmail to sync messages. Manual replies, assignment and AI takeover are unavailable until real conversations are loaded.</Banner><div className={`${card} grid min-h-[480px] overflow-hidden md:grid-cols-[190px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)_240px]`}><nav aria-label="Inbox filters" className="flex flex-wrap gap-1 border-b border-rule p-3 md:flex-col md:border-b-0 md:border-r">{filters.map(f=><button key={f} aria-pressed={f===filter} className={`min-h-11 rounded-lg px-3 text-left text-sm font-bold ${f===filter?'bg-soft text-ink':'text-muted hover:bg-canvas'}`} onClick={()=>setFilter(f)}>{f}</button>)}</nav><div className="flex flex-col"><h2 className="border-b border-rule px-5 py-4 font-extrabold">{filter}</h2><div className="grid grow place-items-center"><Empty icon={Inbox} title="No conversations available" text="No messaging provider is connected."><Link to="/integrations" className={btn}>View integrations</Link></Empty></div><div className="border-t border-rule px-5 py-3 text-sm text-muted">Select a connected conversation to view its history and reply.</div></div><aside className="border-t border-rule p-5 md:col-span-2 xl:col-span-1 xl:border-l xl:border-t-0"><h2 className="font-extrabold">Lead profile</h2><p className="mb-3 mt-1 text-sm text-muted">No conversation selected.</p>{['Lead score','CRM status','Contact permission','Assigned agent','Onboarding','AI summary','Internal notes'].map(s=><div key={s} className="flex justify-between gap-2 border-t border-rule py-2 text-sm"><span>{s}</span><span className="text-muted">—</span></div>)}</aside></div></>
-}
-function Integrations(){
-  const [active,setActive]=useState<string|null>(null)
-  const icons=[Inbox,Inbox,Sparkles,MapPin,Globe2,Database,GitBranch,Plug]
-  return <><Heading title="Integrations" description="Review available providers and what each connection needs."/><Banner>No accounts are connected. Credential storage, authorization, webhooks and connection tests must run on a secure backend.</Banner><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{providers.map(([name,desc,type],i)=>{const Icon=icons[i];return <section key={name} className={`${card} p-4`}><div className="mb-3 flex items-center justify-between gap-2"><span className="grid size-10 place-items-center rounded-lg bg-soft text-muted"><Icon size={19}/></span><Status/></div><h2 className="font-extrabold">{name}</h2><p className="mt-1 text-sm text-muted">{desc}</p><div className="my-3 flex justify-between gap-2 border-t border-rule pt-3 text-sm text-muted"><span>{type}</span><span>No sync yet</span></div><button className={btn} onClick={()=>setActive(name)}>Connection details <ArrowRight size={16}/></button></section>})}</div>{active&&<Modal title={active} close={()=>setActive(null)}><div className="space-y-3"><Status/><p className="text-sm text-muted">This provider is not configured. Connect, disconnect, reconnect and test actions are disabled until the application backend can authorize them.</p>{active==='Firebase'&&<p className="text-sm">Intended project: <code>car-rescue-service-b5576</code>. No project data was accessed.</p>}<div className="flex flex-wrap gap-2">{['Connect','Disconnect','Reconnect','Test connection'].map(s=><button key={s} className={btn} disabled>{s}</button>)}</div></div></Modal>}</>
-}
-function Agents(){
-  const {configs,setConfigs,log}=useStore()
-  const [editor,setEditor]=useState<{name:string;values:string[]}|null>(null)
-  const names=['System instructions','Preferred model','Temperature','Tool responsibilities']
-  return <><Heading title="AI Agents" description="Configure specialized agent drafts and review their runtime readiness." action={<Status>Runtime offline</Status>}/><Banner>Settings are saved for this session only. None of these agents can execute tools or send messages.</Banner><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{agents.map(([name,desc])=><section key={name} className={`${card} flex flex-col p-4`}><div className="mb-3 flex items-center justify-between"><span className="grid size-9 place-items-center rounded-lg bg-soft text-muted"><Bot size={18}/></span><Status>Disabled</Status></div><h2 className="font-extrabold">{name}</h2><p className="mb-3 mt-1 grow text-sm text-muted">{desc}</p><button className={`${btn} self-start`} onClick={()=>setEditor({name,values:configs[name]??['','Gemini','0.3',desc]})}>Edit instructions</button></section>)}</div>{editor&&<Modal title={editor.name} close={()=>setEditor(null)}><form className="space-y-3" onSubmit={e=>{e.preventDefault();setConfigs({...configs,[editor.name]:editor.values});setEditor(null);log('Agent configuration draft saved.')}}>{names.map((n,i)=><Label key={n} name={n}>{i===0||i===3?<textarea rows={i===0?4:2} className={field} value={editor.values[i]} onChange={e=>setEditor({...editor,values:editor.values.map((v,j)=>i===j?e.target.value:v)})}/>:<input className={field} type={i===2?'number':'text'} min={i===2?0:undefined} max={i===2?2:undefined} step={i===2?0.1:undefined} value={editor.values[i]} onChange={e=>setEditor({...editor,values:editor.values.map((v,j)=>i===j?e.target.value:v)})}/>}</Label>)}<button className={primary}>Save configuration draft</button></form></Modal>}</>
-}
-const docTopics=['Company introduction','Mechanic registration','Customer registration','Verification process','Commission policy','Token policy','Service requests','Payment policies','Support contacts','Frequently asked questions']
-function Knowledge(){
-  const {docs,setDocs,log}=useStore()
-  const [category,setCategory]=useState(docTopics[0]),[error,setError]=useState('')
-  return <><Heading title="Knowledge Base" description="Stage approved documentation to support reliable agent answers."/><Banner>Document filenames and categories stay in this session. Files are not uploaded, indexed or accessible to AI agents.</Banner><div className="grid gap-4 xl:grid-cols-[320px_minmax(0,1fr)]"><section className={`${card} space-y-4 p-5`}><h2 className="font-extrabold">Stage a document</h2><Label name="Topic"><select className={field} value={category} onChange={e=>setCategory(e.target.value)}>{docTopics.map(x=><option key={x}>{x}</option>)}</select></Label><Label name="PDF, Word, or text file"><input className={`${field} max-w-full`} type="file" accept=".pdf,.doc,.docx,.txt,.md" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;if(!/\.(pdf|docx?|txt|md)$/i.test(f.name)){setError('Select a supported document type.');return}setError('');setDocs(xs=>[{id:crypto.randomUUID(),name:f.name,topic:category,size:f.size},...xs]);log('Document details staged for this session.')}}/></Label>{error&&<p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}</section><section className={`${card} p-5`}><h2 className="font-extrabold">Staged documents</h2>{docs.length?docs.map(d=><div className="flex items-center gap-2 border-b border-rule py-2 text-sm" key={d.id}><BookOpen size={17} className="shrink-0"/><span className="min-w-0 flex-1"><strong className="block break-all">{d.name}</strong><span className="text-muted">{d.topic} · {Math.ceil(d.size/1024)} KB</span></span><button className={buttonIcon} onClick={()=>setDocs(xs=>xs.filter(x=>x.id!==d.id))} aria-label={`Remove ${d.name}`}><Trash2 size={17}/></button></div>):<Empty icon={BookOpen} title="No documents staged" text="Add source material only after your team has reviewed it for accuracy."/>}</section></div></>
-}
-const analysisMetrics=['New prospects discovered','Imported contacts','Qualified prospects','Eligible contacts','Messages sent','Messages delivered','Messages read','Incoming replies','Positive replies','Interested prospects','Registration conversions','Verified mechanics','Activated service providers','Customer registrations','Delivery rate','Reply rate','Positive response rate','Verification conversion','Activation conversion','Cost per acquired mechanic','Cost per acquired customer']
-function Analytics(){
-  const [period,setPeriod]=useState('Last 30 days'),[group,setGroup]=useState('Campaign')
-  return <><Heading title="Analytics" description="Monitor lead acquisition, messaging and conversion across your pipelines." action={<DateFilter value={period} onChange={setPeriod}/>}/><Banner>No reporting service is connected. Message acceptance and provider-reported delivery must be reported separately.</Banner><div className="mb-4 flex flex-wrap gap-2"><select className={`${field} w-auto`} aria-label="Report dimension" value={group} onChange={e=>setGroup(e.target.value)}>{['Campaign','Channel','Lead source','Specialty','Location','AI agent','Administrator'].map(x=><option key={x}>{x}</option>)}</select><button className={btn} disabled><ArrowDownToLine size={16}/> Export report</button></div><MetricList labels={analysisMetrics}/><div className="mt-4 grid gap-4 xl:grid-cols-2">{['Lead acquisition','Message performance','Campaign conversion','Mechanic onboarding funnel','Customer acquisition funnel','Lead sources','AI agent activity'].map(t=><Chart key={t} title={t} period={period} label={`No ${group.toLowerCase()} data yet`}/>)}</div></>
-}
-function MetricList({labels}:{labels:string[]}){return <div className="grid gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">{labels.map(l=><section className={`${card} p-4`} key={l}><h2 className="text-sm font-bold text-muted">{l}</h2><p className="mt-1 text-xl font-extrabold">—</p><p className="text-sm text-muted">Unavailable</p></section>)}</div>}
-function Usage(){
-  const {configs,setConfigs,log}=useStore()
-  const [budget,setBudget]=useState(configs.budget??['','',''])
-  return <><Heading title="API Usage" description="Review provider usage and prepare budget preferences."/><Banner>No provider usage, billing, or quota data is connected. Never enter API credentials into this frontend.</Banner><MetricList labels={['Gemini requests','Input tokens','Output tokens','Estimated Gemini cost','Places requests','Search requests','WhatsApp messages','Gmail requests','Failed calls','Rate-limit errors']}/><form className={`${card} mt-4 space-y-3 p-5`} onSubmit={e=>{e.preventDefault();setConfigs({...configs,budget});log('Budget preferences drafted. No provider limits changed.')}}><h2 className="font-extrabold">Budget preferences (draft)</h2><div className="grid gap-3 sm:grid-cols-3">{['Monthly budget (USD)','Warning threshold (%)','Monthly request limit'].map((l,i)=><Label key={l} name={l}><input className={field} type="number" min={0} step={i===0?'0.01':1} max={i===1?100:undefined} value={budget[i]} onChange={e=>setBudget(xs=>xs.map((v,j)=>i===j?e.target.value:v))}/></Label>)}</div><button className={btn}>Save preferences</button></form></>
-}
-function ActivityPage(){
-  const {events}=useStore()
-  const [filter,setFilter]=useState('Session changes')
-  return <><Heading title="Activity Logs" description="Monitor automation execution, approvals, webhook activity and session changes." action={<Status>Live feed offline</Status>}/><Banner>Session changes are not a secure audit trail. Live logs, pausing workflows and retrying jobs require the backend.</Banner><MetricList labels={['Active workflows','Active AI agents','Queued messages','Processing messages','Completed tasks','Failed tasks','Scheduled follow-ups','Pending approvals','Incoming webhooks','Last successful run','API errors']}/><section className={`${card} mt-4 p-5`}><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-extrabold">Activity feed</h2><select aria-label="Activity type" className={`${field} w-auto`} value={filter} onChange={e=>setFilter(e.target.value)}>{['Session changes','Live execution','Approvals','Failed tasks','Webhooks'].map(s=><option key={s}>{s}</option>)}</select></div>{filter==='Session changes'&&events.length?<ul className="mt-3 divide-y divide-rule">{events.map((e,i)=><li className="flex flex-wrap justify-between gap-2 py-3 text-sm" key={i}>{e.text}<time dateTime={e.date} className="text-muted">{new Date(e.date).toLocaleString()}</time></li>)}</ul>:<Empty icon={Activity} title={filter==='Session changes'?'No session activity yet':'No live activity available'} text={filter==='Session changes'?'Edits and imports from this session appear here.':'Connect an execution service to view provider and worker events.'}/>}</section></>
-}
-function SettingsPage(){
-  const {dark,setDark}=useStore()
-  return <><Heading title="Settings" description="Manage workspace appearance and review access requirements."/><div className="grid gap-4 xl:grid-cols-2"><section className={`${card} p-5`}><h2 className="font-extrabold">Appearance</h2><p className="mb-3 mt-1 text-sm text-muted">Choose a theme for this session.</p><div className="flex flex-wrap gap-2">{['Light','Dark'].map((t,i)=><button key={t} aria-pressed={dark===Boolean(i)} className={`${btn} ${dark===Boolean(i)?'border-orange':''}`} onClick={()=>setDark(Boolean(i))}>{i?<Moon size={16}/>:<Sun size={16}/>} {t}{dark===Boolean(i)&&<Check size={15}/>}</button>)}</div></section><section className={`${card} p-5`}><div className="flex items-center gap-2"><ShieldCheck size={19}/><h2 className="font-extrabold">Authentication & roles</h2></div><p className="my-3 text-sm text-muted">Firebase Authentication and tenant permissions are not configured. This session has no verified identity and cannot perform production actions.</p><Link to="/login" className={btn}>Administrator sign-in <ArrowRight size={16}/></Link></section></div></>
-}
-function Login(){return <><Heading title="Administrator sign-in" description="Sign in with your authorized AutoTech ResQ account."/><section className={`${card} max-w-lg`}><Empty icon={ShieldCheck} title="Sign-in is not configured" text="This frontend does not collect passwords. Connect verified Firebase Authentication and role checks before deploying with business data."><Link className={btn} to="/settings">Back to settings</Link></Empty></section></>}
-const router=createBrowserRouter([{path:'/',Component:Shell,children:[
-  {index:true,Component:Overview},{path:'command',Component:CommandCentre},{path:'discovery',Component:Discovery},
-  {path:'prospects',element:<CRM key="prospects"/>},{path:'mechanics',element:<CRM key="mechanics" kind="Mechanic"/>},{path:'customers',element:<CRM key="customers" kind="Customer"/>},
-  {path:'campaigns',Component:Campaigns},{path:'inbox',Component:InboxPage},{path:'agents',Component:Agents},{path:'workflows',Component:Workflows},{path:'knowledge',Component:Knowledge},
-  {path:'analytics',Component:Analytics},{path:'integrations',Component:Integrations},{path:'usage',Component:Usage},{path:'data',Component:DataCentre},{path:'activity',Component:ActivityPage},
-  {path:'settings',Component:SettingsPage},{path:'login',Component:Login},{path:'*',element:<Empty icon={CircleHelp} title="Page not found" text="This link does not match a workspace page."><Link to="/" className={btn}>Back to overview</Link></Empty>},
-]}])
-export default function App(){return <RouterProvider router={router}/>}

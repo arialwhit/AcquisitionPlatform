@@ -1,0 +1,8 @@
+{
+  "name": "AutoTech ResQ — Growth OS",
+  "description": "Production acquisition, CRM, AI agents, campaign management, unified inbox, and workflow automation platform for AutoTech ResQ.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
