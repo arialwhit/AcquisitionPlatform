@@ -1,6 +1,24 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 @import 'tailwindcss';
 
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@theme {
+  --font-sans: "DM Sans", sans-serif;
+  --font-display: "Manrope", sans-serif;
+  --color-navy: #0b1e38;
+  --color-orange: #e88a2c;
+  --color-surface: var(--surface);
+  --color-canvas: var(--canvas);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-soft: var(--soft);
+}
+
 @layer base {
+  :root { --surface:#fff; --canvas:#f5f7fa; --ink:#12243b; --muted:#53637a; --rule:#e1e7ef; --soft:#edf2f8; }
+  [data-theme=dark] { color-scheme:dark; --surface:#14253d; --canvas:#0c182a; --ink:#f3f6fb; --muted:#b4c2d6; --rule:#30445e; --soft:#20334e; }
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -21,4 +39,7 @@
       transition-duration: 0.01ms !important;
     }
   }
+  button:not(:disabled), summary { cursor:pointer; }
+  button:disabled { cursor:not-allowed; }
+  h1,h2,h3 { font-family:var(--font-display); }
 }

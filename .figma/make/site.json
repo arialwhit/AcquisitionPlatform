@@ -1,1 +1,10 @@
-{}
+{
+  "description": "An acquisition and CRM platform for AutoTech ResQ teams to discover and manage mechanic and customer leads, coordinate campaigns, and monitor conversations.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
