@@ -23,7 +23,10 @@ const adminApp = getApps().length
 const adminAuth = getAuth(adminApp)
 
 const PORT = parseInt(process.env.PORT || '3000', 10)
-const isProd = process.env.NODE_ENV === 'production'
+const isProd =
+  process.env.NODE_ENV === 'production' ||
+  process.argv.includes('--prod') ||
+  (process.env.NODE_ENV !== 'development' && fs.existsSync(path.join(__dirname, 'dist', 'index.html')))
 
 function getGeminiClient(): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY?.trim()
@@ -233,10 +236,13 @@ async function createApp() {
   const app = express()
   app.set('trust proxy', true)
 
-  const allowedOrigin = process.env.APP_URL?.trim()
+  const allowedOrigins = [
+    process.env.APP_URL?.trim() || '',
+    ...(process.env.ALLOWED_ORIGINS || '').split(',').map((o) => o.trim()),
+  ].filter(Boolean)
   app.use(
     cors({
-      origin: allowedOrigin ? [allowedOrigin] : false,
+      origin: allowedOrigins.length > 0 ? allowedOrigins : false,
       credentials: true,
     }),
   )
@@ -877,9 +883,14 @@ async function createApp() {
     app.use(vite.middlewares)
   } else {
     const distDir = path.join(__dirname, 'dist')
+    const indexHtml = path.join(distDir, 'index.html')
+    if (!fs.existsSync(indexHtml)) {
+      console.error('Production build not found at dist/index.html. Run "npm run build" before starting.')
+      process.exit(1)
+    }
     app.use(express.static(distDir))
     app.get(/^(?!\/api\/).*/, (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'))
+      res.sendFile(indexHtml)
     })
   }
 

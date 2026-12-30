@@ -38,7 +38,7 @@ Configured for Firebase project `gen-lang-client-0054450689` (`firebase-applet-c
 
 `vercel.json` is preconfigured for the Vite frontend:
 1. Deploy the Express backend (`server.ts`) to Render, Cloud Run, or Railway with `npm run start` and set your environment variables from `.env.example`.
-2. Replace `https://YOUR_BACKEND_API_HOST` in `vercel.json` with your deployed backend URL.
+2. Once your backend is live, add `{ "source": "/api/(.*)", "destination": "https://YOUR-BACKEND-HOST/api/$1" }` above the SPA rewrite in `vercel.json` (and set `ALLOWED_ORIGINS` on your backend to your Vercel URL).
 3. Import this repository into Vercel and deploy (`npm run build`, output directory `dist`).
 4. Add your Vercel domain to Firebase Console → Authentication → Authorized domains.
 
